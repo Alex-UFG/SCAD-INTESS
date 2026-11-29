@@ -24,7 +24,8 @@
       "anterior": "Anterior",
       "siguiente": "Siguiente",
       "pagina": "Página {page} de {total}",
-      "resumen": "{from}–{to} de {total}"
+      "resumen": "{from}–{to} de {total}",
+      "abrirDobleClic": "Doble clic para abrir"
     },
     "error": "Ocurrió un error. Intenta de nuevo.",
     "guardarCambios": "Guardar cambios",

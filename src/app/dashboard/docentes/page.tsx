@@ -15,6 +15,7 @@ export default async function DocentesPage() {
 
   const rows: RowsTableRow[] = docentes.map((d) => ({
     key: d.dui_docente,
+    href: `/dashboard/docentes/${d.dui_docente}`,
     cells: [
       <span key="d" className="font-mono">{d.dui_docente}</span>,
       <Link key="n" href={`/dashboard/docentes/${d.dui_docente}`} className="font-medium text-intess hover:underline dark:text-intess-accent">{nombreCompleto(d)}</Link>,

@@ -31,6 +31,7 @@ export default async function BoletasPage({ searchParams }: { searchParams: Prom
 
   const rows: RowsTableRow[] = estudiantes.map((e) => ({
     key: String(e.nie),
+    href: periodo ? `/dashboard/boletas/${e.nie}?ciclo=${ciclo.id_ciclo}&periodo=${periodo.id_periodo}` : undefined,
     cells: [
       e.nie,
       e.nombre,

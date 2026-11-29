@@ -19,6 +19,7 @@ export default async function CiclosPage() {
 
   const rows: RowsTableRow[] = ciclos.map((c) => ({
     key: String(c.id_ciclo),
+    href: `/dashboard/ciclos/${c.id_ciclo}`,
     cells: [
       <Link key="a" href={`/dashboard/ciclos/${c.id_ciclo}`} className="font-medium text-intess hover:underline dark:text-intess-accent">{c.anio}</Link>,
       formatFecha(c.fecha_inicio, locale),

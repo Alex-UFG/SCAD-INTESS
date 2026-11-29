@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { buttonClass } from '@/components/ui/button';
 import { inputSmClass } from '@/components/ui/form-field';
@@ -26,7 +27,12 @@ interface DataTableProps<T> {
   searchText?: (row: T) => string;
   emptyMessage?: string;
   toolbar?: ReactNode;
+  /**Detalle de la fila: se abre con doble clic. Debe ser estable (useCallback o funcion de modulo) */
+  rowHref?: (row: T) => string | undefined;
 }
+
+/**Controles de una fila que ya responden al clic: un doble clic sobre ellos no navega */
+const INTERACTIVOS = 'a, button, input, select, textarea, label, [role="button"]';
 
 const ALIGN: Record<NonNullable<Column<unknown>['align']>, string> = {
   left: 'text-left',
@@ -57,8 +63,10 @@ export function DataTable<T>({
   searchText,
   emptyMessage,
   toolbar,
+  rowHref,
 }: DataTableProps<T>) {
   const t = useTranslations('common.tabla');
+  const router = useRouter();
   const [sort, setSort] = useState<{ key: string; dir: SortDir } | null>(initialSort ?? null);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -150,8 +158,24 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {visibles.map((row) => (
-              <tr key={rowKey(row)} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            {visibles.map((row) => {
+              const href = rowHref?.(row);
+              return (
+              <tr
+                key={rowKey(row)}
+                title={href ? t('abrirDobleClic') : undefined}
+                onDoubleClick={
+                  href
+                    ? (e) => {
+                        if ((e.target as HTMLElement).closest(INTERACTIVOS)) return;
+                        // el doble clic selecciona la palabra bajo el cursor
+                        window.getSelection()?.removeAllRanges();
+                        router.push(href);
+                      }
+                    : undefined
+                }
+                className={`transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 ${href ? 'cursor-pointer' : ''}`}
+              >
                 {columns.map((col) => (
                   <td
                     key={col.key}
@@ -161,7 +185,8 @@ export function DataTable<T>({
                   </td>
                 ))}
               </tr>
-            ))}
+              );
+            })}
             {visibles.length === 0 && (
               <tr>
                 <td colSpan={columns.length} className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">

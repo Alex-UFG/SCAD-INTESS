@@ -26,6 +26,7 @@ export default async function EstudiantesPage({ searchParams }: { searchParams: 
 
   const rows: RowsTableRow[] = estudiantes.map((est) => ({
     key: String(est.nie),
+    href: `/dashboard/estudiantes/${est.nie}`,
     cells: [
       est.nie,
       nombreCompleto(est),

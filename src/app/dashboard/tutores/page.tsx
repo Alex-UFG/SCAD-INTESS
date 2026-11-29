@@ -13,6 +13,7 @@ export default async function TutoresPage() {
 
   const rows: RowsTableRow[] = tutores.map((tutor) => ({
     key: tutor.dui_tutor,
+    href: `/dashboard/tutores/${tutor.dui_tutor}`,
     cells: [
       <span key="d" className="font-mono">{tutor.dui_tutor}</span>,
       nombreCompleto(tutor),

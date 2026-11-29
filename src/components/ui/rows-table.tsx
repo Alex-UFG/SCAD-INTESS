@@ -24,6 +24,8 @@ export interface RowsTableRow {
   sort: (string | number | null)[];
   /**Texto sobre el que actua la busqueda */
   search: string;
+  /**Detalle de la fila: se abre con doble clic sobre ella */
+  href?: string;
 }
 
 interface RowsTableProps {
@@ -42,6 +44,7 @@ interface RowsTableProps {
 
 const rowKey = (r: RowsTableRow) => r.key;
 const searchText = (r: RowsTableRow) => r.search;
+const rowHref = (r: RowsTableRow) => r.href;
 
 /**Adaptador de DataTable (kit compartido) para paginas de servidor */
 export function RowsTable({ columns, rows, emptyText, pageSize = 20, searchable = true, defaultSort, toolbar, embedded = false }: RowsTableProps) {
@@ -74,6 +77,7 @@ export function RowsTable({ columns, rows, emptyText, pageSize = 20, searchable 
         searchText={searchable ? searchText : undefined}
         emptyMessage={emptyText}
         toolbar={toolbar}
+        rowHref={rowHref}
       />
     </section>
   );

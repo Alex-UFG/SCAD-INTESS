@@ -25,6 +25,7 @@ export default async function CitacionesPage({ searchParams }: { searchParams: P
 
   const rows: RowsTableRow[] = citaciones.map((c) => ({
     key: String(c.id_citacion),
+    href: `/dashboard/incidencias/${c.id_incidencia}`,
     cells: [
       formatFechaHora(c.fecha_citacion, locale),
       <Link key="e" href={`/dashboard/incidencias/${c.id_incidencia}`} className="font-medium text-intess hover:underline dark:text-intess-accent">

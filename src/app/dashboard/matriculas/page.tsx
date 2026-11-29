@@ -44,6 +44,7 @@ export default async function MatriculasPage({ searchParams }: { searchParams: P
 
   const rows: RowsTableRow[] = matriculas.map((m) => ({
     key: String(m.id_matricula),
+    href: `/dashboard/estudiantes/${m.nie}`,
     cells: [
       m.nie,
       <Link key="n" href={`/dashboard/estudiantes/${m.nie}`} className="font-medium text-intess hover:underline dark:text-intess-accent">{nombreCompleto(m)}</Link>,

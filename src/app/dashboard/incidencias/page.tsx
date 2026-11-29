@@ -31,6 +31,7 @@ export default async function IncidenciasPage({ searchParams }: { searchParams: 
 
   const rows: RowsTableRow[] = incidencias.map((i) => ({
     key: String(i.id_incidencia),
+    href: `/dashboard/incidencias/${i.id_incidencia}`,
     cells: [
       formatFecha(i.fecha, locale),
       <Link key="e" href={`/dashboard/incidencias/${i.id_incidencia}`} className="font-medium text-intess hover:underline dark:text-intess-accent">

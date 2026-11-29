@@ -79,6 +79,7 @@ export default async function FichaTutorPage({ params }: { params: Promise<{ dui
           ]}
           rows={estudiantes.map((e) => ({
             key: String(e.nie),
+            href: `/dashboard/estudiantes/${e.nie}`,
             cells: [
               <span key="n">
                 <Link href={`/dashboard/estudiantes/${e.nie}`} className="font-medium text-intess hover:underline dark:text-intess-accent">{nombreCompleto(e)}</Link>
