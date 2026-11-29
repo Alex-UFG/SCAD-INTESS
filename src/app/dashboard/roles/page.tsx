@@ -5,7 +5,7 @@ import type { RowDataPacket } from 'mysql2';
 import { requireAdmin } from '@/lib/session';
 import { db } from '@/lib/db';
 import { togglePermisoAction } from '@/app/actions/admin';
-import { ROL_ADMIN } from '@/lib/roles';
+import { ROL_ADMIN, ROL_ESTUDIANTE } from '@/lib/roles';
 
 interface RolRow extends RowDataPacket {
   id_rol: number;
@@ -31,8 +31,10 @@ export default async function RolesPage() {
   const t = await getTranslations('roles');
 
   const [[roles], [permisos], [asignaciones]] = await Promise.all([
+    // Estudiante no entra en la matriz: no admite permisos (togglePermisoAction lo rechaza)
     db.query<RolRow[]>(
-      'SELECT id_rol, nombre, descripcion FROM rol ORDER BY id_rol'
+      'SELECT id_rol, nombre, descripcion FROM rol WHERE id_rol <> ? ORDER BY id_rol',
+      [ROL_ESTUDIANTE]
     ),
     db.query<PermisoRow[]>(
       'SELECT id_permiso, codigo, descripcion, modulo FROM permiso ORDER BY modulo, codigo'
@@ -53,6 +55,9 @@ export default async function RolesPage() {
       </h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
         {t('subtitle')}
+      </p>
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        {t('estudianteFijo')}
       </p>
 
       {/* Tarjetas de rol (solo escritorio; en movil la descripcion va en el acordeon) */}

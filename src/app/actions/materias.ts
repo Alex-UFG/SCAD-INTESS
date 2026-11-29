@@ -6,7 +6,7 @@ import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket } from 'mysql2';
 import { z } from 'zod';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
-import { exigirSesion } from '@/lib/session';
+import { exigirPersonal } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { createMateriaSchema } from '@/lib/validations/materia';
@@ -34,7 +34,7 @@ const SELECT_MATERIA = `
     FROM materia m INNER JOIN especialidad e ON e.id_especialidad = m.id_especialidad`;
 
 export async function getMaterias(opts: { soloActivas?: boolean; idEspecialidad?: number; grado?: number } = {}): Promise<Materia[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const cond: string[] = [];
   const params: number[] = [];
   if (opts.soloActivas) cond.push('m.activa = TRUE');
@@ -49,7 +49,7 @@ export async function getMaterias(opts: { soloActivas?: boolean; idEspecialidad?
 }
 
 export async function getMateriaPorCodigo(cod: string): Promise<Materia | null> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     `${SELECT_MATERIA} WHERE m.cod_materia = ?`,
     [cod]

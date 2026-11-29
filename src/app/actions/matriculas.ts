@@ -7,7 +7,7 @@ import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { CicloEscolar, EstadoMatricula, MatriculaDetalle } from '@/types/academico';
 import { MatriculaFormData, matriculaSchema } from '@/lib/validations/matricula';
-import { exigirSesion } from '@/lib/session';
+import { exigirPersonal } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { revalidatePath } from 'next/cache';
@@ -35,7 +35,7 @@ export interface MatriculaListado {
 }
 
 export async function getMatriculasPorEstudiante(nie: number): Promise<MatriculaDetalle[]> {
-  await exigirSesion();
+  await exigirPersonal();
   try {
     const [rows] = await db.query<RowDataPacket[]>(`
       SELECT m.*,
@@ -60,7 +60,7 @@ export async function getMatriculasPorEstudiante(nie: number): Promise<Matricula
 }
 
 export async function getCiclosAbiertos(): Promise<CicloEscolar[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT * FROM ciclo_escolar WHERE estado <> 'Cerrado' ORDER BY anio DESC"
   );
@@ -73,7 +73,7 @@ export async function getMatriculas(filtro: {
   idSeccion?: number;
   estado?: EstadoMatricula;
 } = {}): Promise<MatriculaListado[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const condiciones: string[] = [];
   const params: (number | string)[] = [];
 

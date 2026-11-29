@@ -6,7 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
-import { exigirSesion } from '@/lib/session';
+import { exigirPersonal } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { DUI_REGEX } from '@/lib/validations/shared';
@@ -36,7 +36,7 @@ function mapSeccion(r: RowDataPacket): SeccionDetalle {
 }
 
 export async function getSecciones(idCiclo?: number): Promise<SeccionDetalle[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     `${SELECT_SECCION} ${idCiclo ? 'WHERE s.id_ciclo = ?' : ''} ORDER BY c.anio DESC, s.grado, s.nombre`,
     idCiclo ? [idCiclo] : []
@@ -45,7 +45,7 @@ export async function getSecciones(idCiclo?: number): Promise<SeccionDetalle[]> 
 }
 
 export async function getSeccionPorId(idSeccion: number): Promise<SeccionDetalle | null> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(`${SELECT_SECCION} WHERE s.id_seccion = ?`, [idSeccion]);
   return rows[0] ? mapSeccion(rows[0]) : null;
 }

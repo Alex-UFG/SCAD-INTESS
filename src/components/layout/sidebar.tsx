@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { PermisoCodigo } from '@/lib/permisos';
+import { ROL_ESTUDIANTE } from '@/lib/roles';
 
 interface MenuItem {
   key: string;
@@ -48,6 +49,44 @@ const SECTIONS: MenuSection[] = [
           <Icon>
             <path d="M3 10.5 12 3l9 7.5" />
             <path d="M5 9.5V21h14V9.5" />
+          </Icon>
+        ),
+      },
+    ],
+  },
+  {
+    // Portal del estudiante: sin permisos, cada pagina muestra solo sus datos
+    key: 'miPortal',
+    items: [
+      {
+        key: 'miExpediente',
+        href: '/dashboard/mi-expediente',
+        roles: [ROL_ESTUDIANTE],
+        icon: (
+          <Icon>
+            <circle cx="12" cy="7.5" r="3.5" />
+            <path d="M5 20c.9-3.5 3.7-5.5 7-5.5s6.1 2 7 5.5" />
+          </Icon>
+        ),
+      },
+      {
+        key: 'misNotas',
+        href: '/dashboard/mis-notas',
+        roles: [ROL_ESTUDIANTE],
+        icon: (
+          <Icon>
+            <path d="M6 3h9l4 4v14H6V3z" />
+            <path d="M15 3v4h4M10 13l1.8 1.8L15.5 11" />
+          </Icon>
+        ),
+      },
+      {
+        key: 'miAsistencia',
+        href: '/dashboard/mi-asistencia',
+        roles: [ROL_ESTUDIANTE],
+        icon: (
+          <Icon>
+            <path d="M4 20V10M10 20V4M16 20v-8M21 20H3" />
           </Icon>
         ),
       },

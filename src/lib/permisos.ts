@@ -2,7 +2,7 @@ import { cache } from 'react';
 import type { RowDataPacket } from 'mysql2';
 import { db } from '@/lib/db';
 import { requireSession } from '@/lib/session';
-import { ROL_ADMIN, ROL_DOCENTE } from '@/lib/roles';
+import { ROL_ADMIN, ROL_DOCENTE, ROL_ESTUDIANTE } from '@/lib/roles';
 
 export type PermisoCodigo =
   | 'usuarios.ver'
@@ -39,6 +39,9 @@ interface PermisoRow extends RowDataPacket {
 
 export const getPermisosDeRol = cache(
   async (idRol: number): Promise<Set<string>> => {
+    // Los permisos abren datos de todos los estudiantes: el rol Estudiante
+    // nunca los tiene, aunque alguien inserte filas en rol_permiso
+    if (idRol === ROL_ESTUDIANTE) return new Set();
     const [rows] = await db.query<PermisoRow[]>(
       idRol === ROL_ADMIN
         ? 'SELECT codigo FROM permiso'

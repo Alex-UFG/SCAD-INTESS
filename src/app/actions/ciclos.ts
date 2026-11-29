@@ -7,7 +7,7 @@ import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { z } from 'zod';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
-import { exigirSesion } from '@/lib/session';
+import { exigirPersonal } from '@/lib/session';
 import { fechaIso } from '@/lib/format';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
@@ -45,7 +45,7 @@ function mapPeriodo(r: RowDataPacket): Periodo {
 }
 
 export async function getCiclos(): Promise<Ciclo[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT c.*, (SELECT COUNT(*) FROM seccion s WHERE s.id_ciclo = c.id_ciclo) AS secciones
        FROM ciclo_escolar c ORDER BY c.anio DESC`
@@ -54,7 +54,7 @@ export async function getCiclos(): Promise<Ciclo[]> {
 }
 
 export async function getCicloActivo(): Promise<Ciclo | null> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT c.*, 0 AS secciones FROM ciclo_escolar c WHERE c.estado = 'Activo' LIMIT 1"
   );
@@ -62,7 +62,7 @@ export async function getCicloActivo(): Promise<Ciclo | null> {
 }
 
 export async function getCicloPorId(idCiclo: number): Promise<{ ciclo: Ciclo; periodos: Periodo[] } | null> {
-  await exigirSesion();
+  await exigirPersonal();
   const [[c], [p]] = await Promise.all([
     db.query<RowDataPacket[]>(
       `SELECT c.*, (SELECT COUNT(*) FROM seccion s WHERE s.id_ciclo = c.id_ciclo) AS secciones
@@ -76,14 +76,14 @@ export async function getCicloPorId(idCiclo: number): Promise<{ ciclo: Ciclo; pe
 }
 
 export async function getPeriodos(idCiclo: number): Promise<Periodo[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM periodo_evaluativo WHERE id_ciclo = ? ORDER BY numero', [idCiclo]);
   return rows.map(mapPeriodo);
 }
 
 /**Periodo Abierto del ciclo Activo (lo consumen notas y asistencia) */
 export async function getPeriodoAbierto(): Promise<Periodo | null> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT p.* FROM periodo_evaluativo p
        INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo

@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
-import { exigirSesion } from '@/lib/session';
+import { exigirPersonal } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { createCargaSchema } from '@/lib/validations/carga';
@@ -47,7 +47,7 @@ function mapCarga(r: RowDataPacket): CargaRow {
 }
 
 export async function getCargas(filtro: { idCiclo?: number; duiDocente?: string; idSeccion?: number } = {}): Promise<CargaRow[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const cond: string[] = [];
   const params: (number | string)[] = [];
   if (filtro.idCiclo) { cond.push('ca.id_ciclo = ?'); params.push(filtro.idCiclo); }
@@ -63,7 +63,7 @@ export async function getCargas(filtro: { idCiclo?: number; duiDocente?: string;
 
 /**Cargas del docente ligado al usuario de la sesion (notas y asistencia) */
 export async function getCargasDelDocente(idUsuario: number, idCiclo?: number): Promise<CargaRow[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const cond = idCiclo ? 'AND ca.id_ciclo = ?' : "AND c.estado = 'Activo'";
   const [rows] = await db.query<RowDataPacket[]>(
     `${SELECT_CARGA} WHERE d.id_usuario = ? ${cond} ORDER BY s.grado, s.nombre, m.nombre`,
@@ -73,7 +73,7 @@ export async function getCargasDelDocente(idUsuario: number, idCiclo?: number): 
 }
 
 export async function getCargaPorId(idCarga: number): Promise<CargaRow | null> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(`${SELECT_CARGA} WHERE ca.id_carga = ?`, [idCarga]);
   return rows[0] ? mapCarga(rows[0]) : null;
 }

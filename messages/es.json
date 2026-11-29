@@ -46,7 +46,8 @@
       "disciplina": "Disciplina",
       "comunicacion": "Comunicación",
       "reportes": "Reportes",
-      "administracion": "Administración"
+      "administracion": "Administración",
+      "miPortal": "Mi portal"
     },
     "items": {
       "dashboard": "Panel principal",
@@ -70,7 +71,10 @@
       "usuarios": "Usuarios y solicitudes",
       "rolesPermisos": "Roles y permisos",
       "auditoria": "Auditoría",
-      "miPerfilDocente": "Mi perfil docente"
+      "miPerfilDocente": "Mi perfil docente",
+      "miExpediente": "Mi expediente",
+      "misNotas": "Mis notas",
+      "miAsistencia": "Mi asistencia"
     }
   },
   "placeholder": {
@@ -148,6 +152,7 @@
     "subtitle": "Consulta los roles del sistema y ajusta qué permisos tiene cada uno.",
     "matrizTitle": "Matriz de permisos",
     "adminBloqueado": "El rol Admin conserva siempre todos los permisos.",
+    "estudianteFijo": "El rol Estudiante no aparece en la matriz: no admite permisos y solo consulta sus propios datos desde su portal.",
     "permiso": "Permiso"
   },
   "docentes": {
@@ -333,7 +338,29 @@
     },
     "creado": "Estudiante registrado.",
     "actualizado": "Estudiante actualizado.",
-    "confirmarQuitarFoto": "Se eliminará la foto de {nombre}. ¿Continuar?"
+    "confirmarQuitarFoto": "Se eliminará la foto de {nombre}. ¿Continuar?",
+    "acceso": {
+      "title": "Acceso al portal",
+      "sinAcceso": "Este estudiante no tiene cuenta para entrar al portal.",
+      "crear": "Crear acceso",
+      "crearTitle": "Crear acceso al portal",
+      "crearTexto": "El estudiante podrá iniciar sesión y consultar únicamente su expediente, sus notas y su asistencia.",
+      "correo": "Correo del estudiante",
+      "correoAyuda": "Se crea una cuenta con contraseña temporal. Si el correo ya es de una cuenta con rol Estudiante sin vincular, se vincula a este expediente.",
+      "creadaTitle": "Cuenta creada",
+      "creadaTexto": "Entrega esta contraseña a {email}. Solo se muestra una vez.",
+      "creadaAyuda": "Al iniciar sesión se le pedirá cambiarla desde Mi cuenta.",
+      "vinculado": "Cuenta vinculada al expediente.",
+      "quitar": "Quitar acceso",
+      "quitarTexto": "La cuenta {email} dejará de ver los datos de este estudiante. El usuario no se elimina: bloquéalo desde Usuarios si ya no debe iniciar sesión. ¿Continuar?",
+      "quitado": "Acceso retirado.",
+      "rolCambiado": "Esta cuenta ya no tiene rol Estudiante y no puede entrar al portal.",
+      "errors": {
+        "correoInvalido": "Ingresa un correo válido.",
+        "yaTieneAcceso": "El estudiante ya tiene una cuenta vinculada.",
+        "correoEnUso": "Ese correo ya pertenece a otra cuenta que no se puede vincular."
+      }
+    }
   },
   "tutores": {
     "title": "Tutores y encargados",
@@ -966,6 +993,21 @@
     "colEstado": "Estado",
     "colObservacion": "Observación",
     "emptyDetalle": "Este estudiante no tiene registros de asistencia en el ciclo."
+  },
+  "portal": {
+    "sinVincular": "Tu cuenta aún no está vinculada a un expediente de estudiante. Acércate a Secretaría Académica para que la vinculen.",
+    "sinMatriculas": "Aún no tienes matrículas registradas.",
+    "cicloSeccion": "Ciclo {anio} · {grado}° {seccion} · {especialidad}",
+    "expedienteTitle": "Mi expediente",
+    "expedienteSubtitle": "Tus datos personales, tus responsables y tu historial de matrículas. Si algo es incorrecto, avisa en Secretaría Académica.",
+    "sinTutores": "No tienes tutores registrados.",
+    "notasTitle": "Mis notas",
+    "colMateria": "Materia",
+    "sinMaterias": "Tu sección aún no tiene materias asignadas en este ciclo.",
+    "sinPeriodos": "Este ciclo aún no tiene períodos evaluativos.",
+    "asistenciaTitle": "Mi asistencia",
+    "asistenciaUmbral": "La asistencia mínima esperada es {umbral}%. Las tardanzas y las ausencias justificadas cuentan como asistencia.",
+    "sinAsistencia": "No tienes registros de asistencia en este ciclo."
   },
   "notificaciones": {
     "title": "Notificaciones",

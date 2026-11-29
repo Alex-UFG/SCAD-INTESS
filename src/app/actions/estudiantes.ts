@@ -6,7 +6,7 @@ import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { Estudiante, EstudianteConTutores, EstadoEstudiante, Tutor } from '@/types/persona';
 import { EstudianteFormData, estudianteSchema } from '@/lib/validations/estudiante';
-import { exigirSesion } from '@/lib/session';
+import { exigirPersonal } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { revalidatePath } from 'next/cache';
@@ -19,7 +19,7 @@ export type ResultadoEstudiante = ActionState & { nie?: number };
 // Las lecturas son endpoints POST publicos si no se verifica la sesion:
 // sin sesion se lanza y la pagina (ya protegida por el layout) no llega aqui.
 export async function getEstudiantes(filtro?: { estado?: EstadoEstudiante }): Promise<Estudiante[]> {
-  await exigirSesion();
+  await exigirPersonal();
   try {
     const where = filtro?.estado ? 'WHERE estado = ?' : '';
     const [rows] = await db.query<RowDataPacket[]>(
@@ -34,7 +34,7 @@ export async function getEstudiantes(filtro?: { estado?: EstadoEstudiante }): Pr
 }
 
 export async function getEstudiantePorNie(nie: number): Promise<EstudianteConTutores | null> {
-  await exigirSesion();
+  await exigirPersonal();
   try {
     const [[rows], [tutorRows]] = await Promise.all([
       db.query<RowDataPacket[]>('SELECT * FROM estudiante WHERE nie = ?', [nie]),

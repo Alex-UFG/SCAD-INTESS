@@ -1,6 +1,5 @@
 'use server';
 
-import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { errorComun } from '@/lib/mensajes';
@@ -10,7 +9,8 @@ import { db } from '@/lib/db';
 import { registrarAuditoria } from '@/lib/audit';
 import { requirePermiso } from '@/lib/permisos';
 import { requireAdmin } from '@/lib/session';
-import { ROL_ADMIN } from '@/lib/roles';
+import { ROL_ADMIN, ROL_ESTUDIANTE } from '@/lib/roles';
+import { generarPasswordTemporal } from '@/lib/password-temporal';
 import type { ActionState } from '@/types/actions';
 import { PREF_CAMBIAR_PASSWORD, savePreference } from '@/lib/preferences';
 
@@ -138,9 +138,7 @@ export async function resetPasswordUsuario(id: number): Promise<ResultadoReset> 
   const usuario = await cargarUsuario(id);
   if (!usuario) return { success: false, message: t('errors.noExiste') };
 
-  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  const bytes = randomBytes(12);
-  const password = Array.from(bytes, (b) => alfabeto[b % alfabeto.length]).join('');
+  const password = generarPasswordTemporal();
 
   try {
     const hash = await bcrypt.hash(password, 10);
@@ -168,7 +166,8 @@ export async function togglePermisoAction(formData: FormData): Promise<void> {
   const idPermiso = Number(formData.get('id_permiso'));
   const conceder = formData.get('conceder') === '1';
   if (!session || !Number.isInteger(idRol) || !Number.isInteger(idPermiso)) return;
-  if (idRol === ROL_ADMIN) return;
+  // Admin los tiene todos; Estudiante ninguno (solo ve lo suyo desde el portal)
+  if (idRol === ROL_ADMIN || idRol === ROL_ESTUDIANTE) return;
 
   if (conceder) {
     await db.query(

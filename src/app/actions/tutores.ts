@@ -6,7 +6,7 @@ import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { Tutor, Parentesco } from '@/types/persona';
 import { TutorFormData, EstudianteTutorFormData, tutorSchema, estudianteTutorSchema } from '@/lib/validations/tutor';
-import { exigirSesion } from '@/lib/session';
+import { exigirPersonal } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
 import { DUI_REGEX } from '@/lib/validations/shared';
 import { registrarAuditoria } from '@/lib/audit';
@@ -29,7 +29,7 @@ export interface EstudianteDelTutor {
 }
 
 export async function getTutores(): Promise<Tutor[]> {
-  await exigirSesion();
+  await exigirPersonal();
   try {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM tutor ORDER BY primer_apellido, primer_nombre');
     return rows as Tutor[];
@@ -40,7 +40,7 @@ export async function getTutores(): Promise<Tutor[]> {
 }
 
 export async function getTutorPorDui(dui_tutor: string): Promise<Tutor | null> {
-  await exigirSesion();
+  await exigirPersonal();
   try {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM tutor WHERE dui_tutor = ?', [dui_tutor]);
     if (rows.length === 0) return null;
@@ -53,7 +53,7 @@ export async function getTutorPorDui(dui_tutor: string): Promise<Tutor | null> {
 
 /**Estudiantes vinculados a un tutor (para la ficha) */
 export async function getEstudiantesDelTutor(dui_tutor: string): Promise<EstudianteDelTutor[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT e.nie, e.primer_nombre, e.segundo_nombre, e.primer_apellido, e.segundo_apellido, e.estado,
             et.parentesco, et.contacto_principal

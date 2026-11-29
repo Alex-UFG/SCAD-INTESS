@@ -5,6 +5,8 @@ import type { RowDataPacket } from 'mysql2';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { getIndicadoresAsistencia } from '@/app/actions/asistencia';
+import { ROL_ESTUDIANTE } from '@/lib/roles';
+import { RUTA_PORTAL } from '@/lib/estudiante-guard';
 
 interface CountRow extends RowDataPacket {
   total: number;
@@ -24,6 +26,8 @@ async function contar(tabla: string): Promise<number> {
 export default async function DashboardPage() {
   const session = await auth();
   if (!session) redirect('/auth');
+  // Los indicadores son institucionales: el estudiante entra directo a su portal
+  if (session.user.rol === ROL_ESTUDIANTE) redirect(RUTA_PORTAL);
 
   const t = await getTranslations('dash');
 

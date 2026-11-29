@@ -6,7 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket } from 'mysql2';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
-import { requireSession, exigirSesion } from '@/lib/session';
+import { requireSession, exigirPersonal } from '@/lib/session';
 import { getPermisosDeRol, requirePermiso, ROL_DOCENTE } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { fechaIso } from '@/lib/format';
@@ -41,7 +41,7 @@ function mapDocente<T extends RowDataPacket>(r: T) {
 }
 
 export async function getEspecialidadesActivas(): Promise<EspecialidadOpcion[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     'SELECT id_especialidad, nombre FROM especialidad WHERE activa = TRUE ORDER BY nombre ASC'
   );
@@ -58,7 +58,7 @@ const SELECT_DOCENTE = `
     INNER JOIN usuario u ON u.id_usuario = d.id_usuario`;
 
 export async function getDocentes(soloActivos = false): Promise<DocenteRow[]> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(
     `${SELECT_DOCENTE} ${soloActivos ? "WHERE d.estado = 'Activo'" : ''} ORDER BY d.primer_apellido, d.primer_nombre`
   );
@@ -66,21 +66,21 @@ export async function getDocentes(soloActivos = false): Promise<DocenteRow[]> {
 }
 
 export async function getDocentePorDui(dui: string): Promise<DocenteRow | null> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(`${SELECT_DOCENTE} WHERE d.dui_docente = ?`, [dui]);
   return rows[0] ? (mapDocente(rows[0]) as DocenteRow) : null;
 }
 
 /**Perfil del usuario de la sesion (null si el docente aun no lo completo: gap 1) */
 export async function getDocentePorUsuario(idUsuario: number): Promise<DocenteRow | null> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>(`${SELECT_DOCENTE} WHERE d.id_usuario = ?`, [idUsuario]);
   return rows[0] ? (mapDocente(rows[0]) as DocenteRow) : null;
 }
 
 /**true si el usuario tiene fila en docente; para el guard del layout */
 export async function usuarioTieneDocente(idUsuario: number): Promise<boolean> {
-  await exigirSesion();
+  await exigirPersonal();
   const [rows] = await db.query<RowDataPacket[]>('SELECT 1 FROM docente WHERE id_usuario = ? LIMIT 1', [idUsuario]);
   return rows.length > 0;
 }

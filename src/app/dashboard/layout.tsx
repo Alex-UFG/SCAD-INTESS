@@ -3,6 +3,7 @@ import { auth } from '@/auth';
 import { getPermisosDeRol, ROL_DOCENTE } from '@/lib/permisos';
 import { Sidebar } from '@/components/layout/sidebar';
 import { PerfilDocenteGuard } from '@/components/layout/perfil-docente-guard';
+import { PortalEstudianteGuard } from '@/components/layout/portal-estudiante-guard';
 import { usuarioTieneDocente } from '@/app/actions/docentes';
 
 export default async function DashboardLayout({
@@ -24,6 +25,7 @@ export default async function DashboardLayout({
       <Sidebar rol={session.user.rol} permisos={[...permisos]} />
       <div className="min-w-0 flex-1">
         <PerfilDocenteGuard pendiente={perfilPendiente} />
+        <PortalEstudianteGuard rol={session.user.rol} />
         {children}
       </div>
     </div>

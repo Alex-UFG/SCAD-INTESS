@@ -1,5 +1,5 @@
 import { auth } from '@/auth';
-import { ROL_ADMIN } from '@/lib/roles';
+import { ROL_ADMIN, ROL_ESTUDIANTE } from '@/lib/roles';
 
 /**
  * Las server actions son endpoints POST invocables sin pasar por las paginas,
@@ -16,6 +16,18 @@ export async function requireSession() {
 export async function exigirSesion() {
   const session = await requireSession();
   if (!session) throw new Error('UNAUTHORIZED');
+  return session;
+}
+
+/**
+ * Sesion obligatoria del personal del instituto: lanza UNAUTHORIZED tambien
+ * para el rol Estudiante. Protege los catalogos y listados que no exigen un
+ * permiso concreto (estudiantes, tutores, docentes, matriculas...): un
+ * estudiante solo lee lo suyo, desde las acciones del portal.
+ */
+export async function exigirPersonal() {
+  const session = await exigirSesion();
+  if (session.user.rol === ROL_ESTUDIANTE) throw new Error('UNAUTHORIZED');
   return session;
 }
 

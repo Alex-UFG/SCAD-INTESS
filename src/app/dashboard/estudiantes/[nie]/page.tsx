@@ -14,6 +14,8 @@ import { FotoEstudiante } from '@/components/estudiantes/foto-estudiante';
 import { EstadoEstudianteAcciones } from '@/components/estudiantes/estado-estudiante-acciones';
 import { DesvincularTutorButton } from '@/components/estudiantes/desvincular-tutor-button';
 import { MatriculaAcciones } from '@/components/estudiantes/matricula-acciones';
+import { AccesoPortal } from '@/components/estudiantes/acceso-portal';
+import { getAccesoEstudiante } from '@/app/actions/acceso-estudiante';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
@@ -26,7 +28,7 @@ export default async function ExpedienteEstudiantePage({ params }: { params: Pro
   if (!/^\d+$/.test(resolvedParams.nie)) return notFound();
   const nie = parseInt(resolvedParams.nie);
 
-  const [t, tCommon, tMatriculas, tTutores, locale, estudiante, matriculas, tutores, ciclos, secciones, puedeCrear, puedeEditar, puedeRetirar] =
+  const [t, tCommon, tMatriculas, tTutores, locale, estudiante, matriculas, tutores, ciclos, secciones, puedeCrear, puedeEditar, puedeRetirar, acceso, puedeCrearAcceso, puedeQuitarAcceso] =
     await Promise.all([
       getTranslations('estudiantes'),
       getTranslations('common'),
@@ -41,6 +43,9 @@ export default async function ExpedienteEstudiantePage({ params }: { params: Pro
       requirePermiso('matricula.crear'),
       requirePermiso('matricula.editar'),
       requirePermiso('matricula.retirar'),
+      getAccesoEstudiante(nie),
+      requirePermiso('usuarios.crear'),
+      requirePermiso('usuarios.editar'),
     ]);
 
   if (!estudiante) return notFound();
@@ -106,6 +111,11 @@ export default async function ExpedienteEstudiantePage({ params }: { params: Pro
               </div>
             </div>
           </div>
+
+          {/* Cuenta del portal del estudiante */}
+          {(acceso || puedeCrearAcceso) && (
+            <AccesoPortal nie={nie} acceso={acceso} puedeCrear={Boolean(puedeCrearAcceso)} puedeQuitar={Boolean(puedeQuitarAcceso)} />
+          )}
         </div>
 
         {/* Tutores y Matriculas */}

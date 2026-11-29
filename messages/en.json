@@ -46,7 +46,8 @@
       "disciplina": "Discipline",
       "comunicacion": "Communication",
       "reportes": "Reports",
-      "administracion": "Administration"
+      "administracion": "Administration",
+      "miPortal": "My portal"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -70,7 +71,10 @@
       "usuarios": "Users & requests",
       "rolesPermisos": "Roles & permissions",
       "auditoria": "Audit log",
-      "miPerfilDocente": "My teacher profile"
+      "miPerfilDocente": "My teacher profile",
+      "miExpediente": "My record",
+      "misNotas": "My grades",
+      "miAsistencia": "My attendance"
     }
   },
   "placeholder": {
@@ -148,6 +152,7 @@
     "subtitle": "Review the system roles and adjust which permissions each one has.",
     "matrizTitle": "Permission matrix",
     "adminBloqueado": "The Admin role always keeps every permission.",
+    "estudianteFijo": "The Student role is not in the matrix: it takes no permissions and only views its own data from the student portal.",
     "permiso": "Permission"
   },
   "docentes": {
@@ -333,7 +338,29 @@
     },
     "creado": "Student registered.",
     "actualizado": "Student updated.",
-    "confirmarQuitarFoto": "{nombre}'s photo will be removed. Continue?"
+    "confirmarQuitarFoto": "{nombre}'s photo will be removed. Continue?",
+    "acceso": {
+      "title": "Portal access",
+      "sinAcceso": "This student has no account to sign in to the portal.",
+      "crear": "Create access",
+      "crearTitle": "Create portal access",
+      "crearTexto": "The student will be able to sign in and view only their own record, grades and attendance.",
+      "correo": "Student email",
+      "correoAyuda": "An account with a temporary password is created. If the email already belongs to an unlinked account with the Student role, it is linked to this record.",
+      "creadaTitle": "Account created",
+      "creadaTexto": "Give this password to {email}. It is shown only once.",
+      "creadaAyuda": "On sign-in they will be asked to change it from My account.",
+      "vinculado": "Account linked to the record.",
+      "quitar": "Remove access",
+      "quitarTexto": "The account {email} will no longer see this student's data. The user is not deleted: block it from Users if it should no longer sign in. Continue?",
+      "quitado": "Access removed.",
+      "rolCambiado": "This account no longer has the Student role and cannot enter the portal.",
+      "errors": {
+        "correoInvalido": "Enter a valid email.",
+        "yaTieneAcceso": "The student already has a linked account.",
+        "correoEnUso": "That email already belongs to another account that cannot be linked."
+      }
+    }
   },
   "tutores": {
     "title": "Guardians",
@@ -966,6 +993,21 @@
     "colEstado": "Status",
     "colObservacion": "Remark",
     "emptyDetalle": "This student has no attendance records in the school year."
+  },
+  "portal": {
+    "sinVincular": "Your account is not linked to a student record yet. Ask the Academic Office to link it.",
+    "sinMatriculas": "You have no enrollments on record yet.",
+    "cicloSeccion": "School year {anio} · {grado}° {seccion} · {especialidad}",
+    "expedienteTitle": "My record",
+    "expedienteSubtitle": "Your personal data, your guardians and your enrollment history. If something is wrong, tell the Academic Office.",
+    "sinTutores": "You have no guardians on record.",
+    "notasTitle": "My grades",
+    "colMateria": "Subject",
+    "sinMaterias": "Your section has no subjects assigned in this school year yet.",
+    "sinPeriodos": "This school year has no grading periods yet.",
+    "asistenciaTitle": "My attendance",
+    "asistenciaUmbral": "The minimum expected attendance is {umbral}%. Late arrivals and excused absences count as attendance.",
+    "sinAsistencia": "You have no attendance records in this school year."
   },
   "notificaciones": {
     "title": "Notifications",
