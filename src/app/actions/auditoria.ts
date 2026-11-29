@@ -1,13 +1,13 @@
-import type { RowDataPacket } from "mysql2";
-import { db } from "@/lib/db";
-import type { AccionAuditoria } from "@/lib/audit";
+import type { RowDataPacket } from 'mysql2';
+import { db } from '@/lib/db';
+import type { AccionAuditoria } from '@/lib/audit';
 
 export const ACCIONES_AUDITORIA: readonly AccionAuditoria[] = [
-  "INSERT",
-  "UPDATE",
-  "DELETE",
-  "LOGIN",
-  "LOGOUT",
+  'INSERT',
+  'UPDATE',
+  'DELETE',
+  'LOGIN',
+  'LOGOUT',
 ] as const;
 
 export interface FiltrosAuditoria {
@@ -34,7 +34,7 @@ export interface EntradaAuditoria {
   fecha_hora: Date;
 }
 
-interface LogRow extends RowDataPacket, Omit<EntradaAuditoria, "datos_anteriores" | "datos_nuevos"> {
+interface LogRow extends RowDataPacket, Omit<EntradaAuditoria, 'datos_anteriores' | 'datos_nuevos'> {
   datos_anteriores: unknown;
   datos_nuevos: unknown;
 }
@@ -54,7 +54,7 @@ interface UsuarioOpcionRow extends RowDataPacket {
 }
 
 function parseJson(valor: unknown): unknown {
-  if (typeof valor !== "string") return valor;
+  if (typeof valor !== 'string') return valor;
   try {
     return JSON.parse(valor);
   } catch {
@@ -70,27 +70,27 @@ export async function getAuditoria(filtros: FiltrosAuditoria): Promise<{
   const params: (string | number)[] = [];
 
   if (filtros.idUsuario) {
-    where.push("l.id_usuario = ?");
+    where.push('l.id_usuario = ?');
     params.push(filtros.idUsuario);
   }
   if (filtros.tabla) {
-    where.push("l.tabla_afectada = ?");
+    where.push('l.tabla_afectada = ?');
     params.push(filtros.tabla);
   }
   if (filtros.accion) {
-    where.push("l.tipo_accion = ?");
+    where.push('l.tipo_accion = ?');
     params.push(filtros.accion);
   }
   if (filtros.desde) {
-    where.push("l.fecha_hora >= ?");
+    where.push('l.fecha_hora >= ?');
     params.push(`${filtros.desde} 00:00:00`);
   }
   if (filtros.hasta) {
-    where.push("l.fecha_hora < DATE_ADD(?, INTERVAL 1 DAY)");
+    where.push('l.fecha_hora < DATE_ADD(?, INTERVAL 1 DAY)');
     params.push(`${filtros.hasta} 00:00:00`);
   }
 
-  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const pageSize = Math.min(Math.max(filtros.pageSize, 1), 100);
   const offset = (Math.max(filtros.page, 1) - 1) * pageSize;
 
@@ -126,7 +126,7 @@ export async function getOpcionesAuditoria(): Promise<{
 }> {
   const [[tablas], [usuarios]] = await Promise.all([
     db.query<OpcionRow[]>(
-      "SELECT DISTINCT tabla_afectada AS valor FROM log_auditoria ORDER BY tabla_afectada"
+      'SELECT DISTINCT tabla_afectada AS valor FROM log_auditoria ORDER BY tabla_afectada'
     ),
     db.query<UsuarioOpcionRow[]>(
       `SELECT u.id_usuario, u.email, p.valor AS nombre

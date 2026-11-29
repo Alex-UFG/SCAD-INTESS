@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Traductor, claveComoMensaje, DUI_REGEX } from './shared';
+import { PARENTESCOS } from '@/types/persona';
 
 /**t recibe claves del namespace `tutores.errors` (ver estudiante.ts) */
 export const createTutorSchema = (t: Traductor = claveComoMensaje) =>
@@ -22,7 +23,7 @@ export const createEstudianteTutorSchema = (t: Traductor = claveComoMensaje) =>
   z.object({
     nie: z.coerce.number().int().positive(),
     dui_tutor: z.string().regex(DUI_REGEX, t('seleccioneTutor')),
-    parentesco: z.enum(['Padre', 'Madre', 'Abuelo', 'Abuela', 'Tio', 'Tia', 'Hermano', 'Hermana', 'Encargado'], {
+    parentesco: z.enum(PARENTESCOS, {
       message: t('parentescoRequerido'),
     }),
     contacto_principal: z.boolean().default(false),

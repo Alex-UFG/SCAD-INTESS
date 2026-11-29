@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
 import { exigirSesion } from '@/lib/session';
@@ -10,23 +11,10 @@ import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { DUI_REGEX } from '@/lib/validations/shared';
 import type { ActionState } from '@/types/actions';
+import type { SeccionConEspecialidad } from '@/types/academico';
 
-export interface CicloEscolar {
-  id_ciclo: number;
-  anio: number;
-  estado: string;
-}
-
-export interface SeccionDetalle {
-  id_seccion: number;
-  nombre: string;
-  grado: number;
-  capacidad_max: number;
-  id_especialidad: number;
-  id_ciclo: number;
-  dui_docente_guia: string | null;
+export interface SeccionDetalle extends SeccionConEspecialidad {
   docente_guia: string | null;
-  especialidad_nombre: string;
   ciclo_anio: number;
   ciclo_estado: string;
   /**Matriculas Vigentes */
@@ -60,14 +48,6 @@ export async function getSeccionPorId(idSeccion: number): Promise<SeccionDetalle
   await exigirSesion();
   const [rows] = await db.query<RowDataPacket[]>(`${SELECT_SECCION} WHERE s.id_seccion = ?`, [idSeccion]);
   return rows[0] ? mapSeccion(rows[0]) : null;
-}
-
-export async function getCiclosAbiertos(): Promise<CicloEscolar[]> {
-  await exigirSesion();
-  const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT id_ciclo, anio, estado FROM ciclo_escolar WHERE estado <> 'Cerrado' ORDER BY anio DESC"
-  );
-  return rows as CicloEscolar[];
 }
 
 const buildSeccionSchema = (t: (key: string) => string) =>
@@ -119,7 +99,7 @@ export async function crearSeccion(
     return {
       success: false,
       errors: validation.error.flatten().fieldErrors,
-      message: t('errors.revisarCampos'),
+      message: await errorComun('revisarCampos'),
     };
   }
 
@@ -132,7 +112,7 @@ export async function crearSeccion(
     if (ciclo[0].estado === 'Cerrado') { await connection.rollback(); return { success: false, message: t('errors.cicloCerrado') }; }
     if (!(await docenteGuiaValido(connection, data.dui_docente_guia))) {
       await connection.rollback();
-      return { success: false, errors: { dui_docente_guia: [t('errors.docenteNoExiste')] }, message: t('errors.revisarCampos') };
+      return { success: false, errors: { dui_docente_guia: [t('errors.docenteNoExiste')] }, message: await errorComun('revisarCampos') };
     }
 
     const [result] = await connection.execute<ResultSetHeader>(
@@ -165,8 +145,8 @@ export async function crearSeccion(
     if (isDuplicateEntry(error)) {
       return { success: false, message: t('errors.duplicada') };
     }
-    console.error('Error creating seccion:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    console.error('Error creando seccion:', error);
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -185,7 +165,7 @@ export async function editarSeccion(_prev: ActionState, formData: FormData): Pro
   const id = z.coerce.number().int().positive().safeParse(formData.get('id_seccion'));
   const validation = buildSeccionSchema((key) => t(`errors.${key}`)).safeParse(leer(formData));
   if (!id.success || !validation.success) {
-    return { success: false, errors: validation.success ? undefined : validation.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: validation.success ? undefined : validation.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const data = validation.data;
   const connection = await getTransaction();
@@ -202,11 +182,11 @@ export async function editarSeccion(_prev: ActionState, formData: FormData): Pro
     if (tieneMatriculas && cambiaEstructura) { await connection.rollback(); return { success: false, message: t('errors.tieneMatriculas') }; }
     if (data.capacidad_max < actual.vigentes) {
       await connection.rollback();
-      return { success: false, errors: { capacidad_max: [t('errors.capacidadMenorQueVigentes', { vigentes: actual.vigentes })] }, message: t('errors.revisarCampos') };
+      return { success: false, errors: { capacidad_max: [t('errors.capacidadMenorQueVigentes', { vigentes: actual.vigentes })] }, message: await errorComun('revisarCampos') };
     }
     if (!(await docenteGuiaValido(connection, data.dui_docente_guia))) {
       await connection.rollback();
-      return { success: false, errors: { dui_docente_guia: [t('errors.docenteNoExiste')] }, message: t('errors.revisarCampos') };
+      return { success: false, errors: { dui_docente_guia: [t('errors.docenteNoExiste')] }, message: await errorComun('revisarCampos') };
     }
 
     await connection.execute(
@@ -231,7 +211,7 @@ export async function editarSeccion(_prev: ActionState, formData: FormData): Pro
     await connection.rollback();
     if (isDuplicateEntry(error)) return { success: false, message: t('errors.duplicada') };
     console.error('Error editando seccion:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }

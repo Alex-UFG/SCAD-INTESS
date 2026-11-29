@@ -1,5 +1,7 @@
 'use server';
 
+import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { Estudiante, EstudianteConTutores, EstadoEstudiante, Tutor } from '@/types/persona';
@@ -8,12 +10,11 @@ import { exigirSesion } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { revalidatePath } from 'next/cache';
+import type { ActionState } from '@/types/actions';
 import { z } from 'zod';
 
 /**Resultado de las mutaciones de este modulo (claves de `estudiantes.errors`) */
-export type ResultadoEstudiante =
-  | { success: true; nie?: number }
-  | { success: false; error: string; errors?: Record<string, string[]> };
+export type ResultadoEstudiante = ActionState & { nie?: number };
 
 // Las lecturas son endpoints POST publicos si no se verifica la sesion:
 // sin sesion se lanza y la pagina (ya protegida por el layout) no llega aqui.
@@ -27,7 +28,7 @@ export async function getEstudiantes(filtro?: { estado?: EstadoEstudiante }): Pr
     );
     return rows as Estudiante[];
   } catch (error) {
-    console.error('Error fetching estudiantes:', error);
+    console.error('Error consultando estudiantes:', error);
     throw new Error('fetchError');
   }
 }
@@ -60,18 +61,19 @@ export async function getEstudiantePorNie(nie: number): Promise<EstudianteConTut
 
     return { ...estudiante, tutores };
   } catch (error) {
-    console.error('Error fetching estudiante:', error);
+    console.error('Error consultando estudiante:', error);
     throw new Error('fetchError');
   }
 }
 
-export async function createEstudiante(data: EstudianteFormData): Promise<ResultadoEstudiante> {
+export async function crearEstudiante(data: EstudianteFormData): Promise<ResultadoEstudiante> {
+  const t = await getTranslations('estudiantes');
   const session = await requirePermiso('matricula.crear');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = estudianteSchema.safeParse(data);
   if (!parsed.success) {
-    return { success: false, error: 'checkFields', errors: parsed.error.flatten().fieldErrors };
+    return { success: false, message: await errorComun('revisarCampos'), errors: parsed.error.flatten().fieldErrors };
   }
 
   const connection = await getTransaction();
@@ -101,10 +103,10 @@ export async function createEstudiante(data: EstudianteFormData): Promise<Result
     await connection.rollback();
     // la PK sobre nie es la fuente de verdad: un pre-SELECT tendria carrera
     if (isDuplicateEntry(error)) {
-      return { success: false, error: 'nieDuplicado' };
+      return { success: false, message: t('errors.nieDuplicado') };
     }
-    console.error('Error creating estudiante:', error);
-    return { success: false, error: 'createError' };
+    console.error('Error creando estudiante:', error);
+    return { success: false, message: t('errors.createError') };
   } finally {
     connection.release();
   }
@@ -114,15 +116,16 @@ export async function createEstudiante(data: EstudianteFormData): Promise<Result
  * Actualiza los datos personales. El estado NO se toca aqui: cambia por
  * cambiarEstadoEstudiante (egreso/reactivacion) o por retirarMatricula.
  */
-export async function updateEstudiante(nie: number, data: EstudianteFormData): Promise<ResultadoEstudiante> {
+export async function editarEstudiante(nie: number, data: EstudianteFormData): Promise<ResultadoEstudiante> {
+  const t = await getTranslations('estudiantes');
   const session = await requirePermiso('matricula.editar');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = estudianteSchema.safeParse(data);
   // el nie de la ruta y el del formulario deben coincidir: el argumento crudo
   // no se confia sin validar
   if (!parsed.success || !Number.isInteger(nie) || nie <= 0 || parsed.data.nie !== nie) {
-    return { success: false, error: 'checkFields', errors: parsed.success ? undefined : parsed.error.flatten().fieldErrors };
+    return { success: false, message: await errorComun('revisarCampos'), errors: parsed.success ? undefined : parsed.error.flatten().fieldErrors };
   }
 
   const connection = await getTransaction();
@@ -133,7 +136,7 @@ export async function updateEstudiante(nie: number, data: EstudianteFormData): P
     );
     if (anteriores.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'noExiste' };
+      return { success: false, message: t('errors.noExiste') };
     }
 
     const { primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, fecha_nacimiento, genero, direccion } = parsed.data;
@@ -163,8 +166,8 @@ export async function updateEstudiante(nie: number, data: EstudianteFormData): P
     return { success: true };
   } catch (error) {
     await connection.rollback();
-    console.error('Error updating estudiante:', error);
-    return { success: false, error: 'updateError' };
+    console.error('Error editando estudiante:', error);
+    return { success: false, message: t('errors.updateError') };
   } finally {
     connection.release();
   }
@@ -183,11 +186,12 @@ const cambioEstadoSchema = z.object({
  * como excepcion documentada con una observacion (queda en auditoria).
  */
 export async function cambiarEstadoEstudiante(input: unknown): Promise<ResultadoEstudiante> {
+  const t = await getTranslations('estudiantes');
   const session = await requirePermiso('matricula.editar');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = cambioEstadoSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: 'checkFields' };
+  if (!parsed.success) return { success: false, message: await errorComun('revisarCampos') };
   const { nie, estado, observacion } = parsed.data;
 
   const connection = await getTransaction();
@@ -198,7 +202,7 @@ export async function cambiarEstadoEstudiante(input: unknown): Promise<Resultado
     );
     if (anteriores.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'noExiste' };
+      return { success: false, message: t('errors.noExiste') };
     }
 
     if (estado === 'Egresado') {
@@ -213,7 +217,7 @@ export async function cambiarEstadoEstudiante(input: unknown): Promise<Resultado
       );
       if (egresable.length === 0 && observacion.length < 5) {
         await connection.rollback();
-        return { success: false, error: 'egresoRequiereObservacion' };
+        return { success: false, message: t('errors.egresoRequiereObservacion') };
       }
     }
 
@@ -235,7 +239,7 @@ export async function cambiarEstadoEstudiante(input: unknown): Promise<Resultado
   } catch (error) {
     await connection.rollback();
     console.error('Error cambiando estado de estudiante:', error);
-    return { success: false, error: 'updateError' };
+    return { success: false, message: t('errors.updateError') };
   } finally {
     connection.release();
   }
@@ -246,9 +250,10 @@ export async function cambiarEstadoEstudiante(input: unknown): Promise<Resultado
  * formData: campo `foto` (File). Con `quitar=1` elimina la foto actual.
  */
 export async function actualizarFotoEstudiante(nie: number, formData: FormData): Promise<ResultadoEstudiante> {
+  const t = await getTranslations('estudiantes');
   const session = await requirePermiso('matricula.editar');
-  if (!session) return { success: false, error: 'sinPermiso' };
-  if (!Number.isInteger(nie) || nie <= 0) return { success: false, error: 'checkFields' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
+  if (!Number.isInteger(nie) || nie <= 0) return { success: false, message: await errorComun('revisarCampos') };
 
   const { validarImagen, subirImagen, borrarImagen, almacenamientoConfigurado } = await import('@/lib/blob');
   const quitar = formData.get('quitar') === '1';
@@ -257,8 +262,8 @@ export async function actualizarFotoEstudiante(nie: number, formData: FormData):
 
   if (!quitar) {
     const errorImagen = validarImagen(archivo);
-    if (errorImagen) return { success: false, error: errorImagen };
-    if (!almacenamientoConfigurado()) return { success: false, error: 'almacenamientoNoConfigurado' };
+    if (errorImagen) return { success: false, message: t(`errors.${errorImagen}`) };
+    if (!almacenamientoConfigurado()) return { success: false, message: t('errors.almacenamientoNoConfigurado') };
   }
 
   const connection = await getTransaction();
@@ -268,7 +273,7 @@ export async function actualizarFotoEstudiante(nie: number, formData: FormData):
     const [rows] = await connection.query<RowDataPacket[]>('SELECT foto_url FROM estudiante WHERE nie = ? FOR UPDATE', [nie]);
     if (rows.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'noExiste' };
+      return { success: false, message: t('errors.noExiste') };
     }
     const anterior = rows[0].foto_url as string | null;
     nuevaUrl = quitar ? null : await subirImagen(archivo as File, 'estudiantes', String(nie));
@@ -292,7 +297,7 @@ export async function actualizarFotoEstudiante(nie: number, formData: FormData):
     // la imagen ya subida quedaria sin fila que la referencie
     if (!confirmado) await borrarImagen(nuevaUrl);
     console.error('Error actualizando foto:', error);
-    return { success: false, error: 'fotoError' };
+    return { success: false, message: t('errors.fotoError') };
   } finally {
     connection.release();
   }

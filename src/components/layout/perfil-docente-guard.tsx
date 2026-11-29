@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { necesitaCompletarPerfil, RUTA_COMPLETAR_PERFIL } from '@/lib/docente-guard';
+import { ROL_DOCENTE } from '@/lib/roles';
+import { Alert } from '@/components/ui/alert';
 
 export function PerfilDocenteGuard({ pendiente }: { pendiente: boolean }) {
   const t = useTranslations('docentes.guard');
   const pathname = usePathname();
   const router = useRouter();
-  const redirigir = pendiente && necesitaCompletarPerfil(5, false, pathname);
+  const redirigir = pendiente && necesitaCompletarPerfil(ROL_DOCENTE, false, pathname);
 
   useEffect(() => {
     if (redirigir) router.replace(RUTA_COMPLETAR_PERFIL);
@@ -18,9 +20,9 @@ export function PerfilDocenteGuard({ pendiente }: { pendiente: boolean }) {
 
   if (!pendiente) return null;
   return (
-    <div className="border-b border-yellow-300 bg-yellow-50 px-4 py-2 text-sm text-yellow-900 dark:border-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-200">
+    <Alert tono="warning" className="rounded-none border-x-0 border-t-0">
       {t('texto')}{' '}
       <Link href={RUTA_COMPLETAR_PERFIL} className="font-semibold underline">{t('enlace')}</Link>
-    </div>
+    </Alert>
   );
 }

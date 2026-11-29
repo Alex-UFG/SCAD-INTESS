@@ -41,7 +41,7 @@ export default async function AsistenciaPage({ searchParams }: { searchParams: P
   const rows: RowsTableRow[] = resumen.map((r) => ({
     key: String(r.nie),
     cells: [
-      <Link key="n" href={`/dashboard/asistencia/${r.nie}?ciclo=${ciclo.id_ciclo}`} className="font-medium text-blue-600 hover:underline dark:text-blue-400">{r.nombre}</Link>,
+      <Link key="n" href={`/dashboard/asistencia/${r.nie}?ciclo=${ciclo.id_ciclo}`} className="font-medium text-intess hover:underline dark:text-intess-accent">{r.nombre}</Link>,
       r.seccion,
       r.total,
       r.presentes,

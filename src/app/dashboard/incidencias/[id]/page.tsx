@@ -1,17 +1,18 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { getIncidenciaPorId } from '@/app/actions/incidencias';
 import { getCitaciones } from '@/app/actions/citaciones';
 import { getEstudiantePorNie } from '@/app/actions/estudiantes';
 import { accesoDisciplina, puedeAdjuntarEvidencia } from '@/lib/acceso-disciplina';
 import { ahoraLocal } from '@/lib/disciplina';
-import { nombreCompleto } from '@/lib/format';
+import { nombreCompleto, formatFecha, formatFechaHora } from '@/lib/format';
 import { Badge, TONO_CITACION, TONO_FALTA, TONO_INCIDENCIA } from '@/components/ui/badge';
 import { EstadoIncidenciaAcciones } from '@/components/disciplina/estado-incidencia-acciones';
 import { Evidencias } from '@/components/disciplina/evidencias';
 import { EmitirCitacionModal } from '@/components/disciplina/emitir-citacion-modal';
 import { CitacionAcciones } from '@/components/disciplina/citacion-acciones';
+import { Alert } from '@/components/ui/alert';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,7 @@ const tarjeta = 'rounded-xl border border-slate-200 bg-white p-5 dark:border-sla
 const titulo = 'text-sm font-semibold text-intess-dark dark:text-slate-100';
 
 export default async function IncidenciaPage({ params }: { params: Promise<{ id: string }> }) {
+  const locale = await getLocale();
   const { id } = await params;
   const acceso = await accesoDisciplina();
   if (!acceso) redirect('/dashboard');
@@ -37,7 +39,7 @@ export default async function IncidenciaPage({ params }: { params: Promise<{ id:
   ]);
 
   const datos = [
-    { label: t('colFecha'), value: incidencia.hora ? `${incidencia.fecha} · ${incidencia.hora}` : incidencia.fecha },
+    { label: t('colFecha'), value: incidencia.hora ? `${formatFecha(incidencia.fecha, locale)} · ${incidencia.hora}` : formatFecha(incidencia.fecha, locale) },
     { label: t('colPeriodo'), value: t('periodoN', { numero: incidencia.periodo, anio: incidencia.anio }) },
     { label: t('colReportante'), value: incidencia.reportante ?? '—' },
     { label: t('resolutor'), value: incidencia.resolutor ?? '—' },
@@ -60,9 +62,9 @@ export default async function IncidenciaPage({ params }: { params: Promise<{ id:
       </div>
 
       {incidencia.escalada_auto && (
-        <p className="rounded-md border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900 dark:border-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-200">
+        <Alert tono="warning">
           {t('avisoEscalada')}
-        </p>
+        </Alert>
       )}
 
       <section className={tarjeta}>
@@ -126,7 +128,7 @@ export default async function IncidenciaPage({ params }: { params: Promise<{ id:
               <li key={c.id_citacion} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-100">
-                    {c.fecha_citacion}
+                    {formatFechaHora(c.fecha_citacion, locale)}
                     <Badge tono={TONO_CITACION[c.estado]}>{tCitaciones(`estados.${c.estado}`)}</Badge>
                   </p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">

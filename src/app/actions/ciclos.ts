@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { z } from 'zod';
@@ -121,7 +122,7 @@ export async function crearCiclo(_prev: ActionState, formData: FormData): Promis
 
   const parsed = createCicloSchema((k) => t(`errors.${k}`)).safeParse(leerCiclo(formData));
   if (!parsed.success) {
-    return { success: false, errors: parsed.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: parsed.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const data = parsed.data;
   const connection = await getTransaction();
@@ -151,7 +152,7 @@ export async function crearCiclo(_prev: ActionState, formData: FormData): Promis
     await connection.rollback();
     if (isDuplicateEntry(error)) return { success: false, message: t('errors.anioDuplicado') };
     console.error('Error creando ciclo:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -165,7 +166,7 @@ export async function editarCiclo(_prev: ActionState, formData: FormData): Promi
   const id = z.coerce.number().int().positive().safeParse(formData.get('id_ciclo'));
   const parsed = createCicloSchema((k) => t(`errors.${k}`)).safeParse(leerCiclo(formData));
   if (!id.success || !parsed.success) {
-    return { success: false, errors: parsed.success ? undefined : parsed.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: parsed.success ? undefined : parsed.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const data = parsed.data;
   const connection = await getTransaction();
@@ -201,7 +202,7 @@ export async function editarCiclo(_prev: ActionState, formData: FormData): Promi
     await connection.rollback();
     if (isDuplicateEntry(error)) return { success: false, message: t('errors.anioDuplicado') };
     console.error('Error editando ciclo:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -219,7 +220,7 @@ export async function cambiarEstadoCiclo(_prev: ActionState, formData: FormData)
   const parsed = z
     .object({ id_ciclo: z.coerce.number().int().positive(), estado: z.enum(['Activo', 'Cerrado']) })
     .safeParse({ id_ciclo: formData.get('id_ciclo'), estado: formData.get('estado') });
-  if (!parsed.success) return { success: false, message: t('errors.revisarCampos') };
+  if (!parsed.success) return { success: false, message: await errorComun('revisarCampos') };
   const { id_ciclo, estado } = parsed.data;
 
   const connection = await getTransaction();
@@ -261,7 +262,7 @@ export async function cambiarEstadoCiclo(_prev: ActionState, formData: FormData)
   } catch (error) {
     await connection.rollback();
     console.error('Error cambiando estado de ciclo:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -289,7 +290,7 @@ export async function guardarPeriodo(_prev: ActionState, formData: FormData): Pr
     fecha_cierre: formData.get('fecha_cierre'),
   });
   if (!parsed.success) {
-    return { success: false, errors: parsed.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: parsed.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const { id_periodo, fecha_inicio, fecha_cierre } = parsed.data;
   const connection = await getTransaction();
@@ -323,7 +324,7 @@ export async function guardarPeriodo(_prev: ActionState, formData: FormData): Pr
   } catch (error) {
     await connection.rollback();
     console.error('Error guardando periodo:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -342,7 +343,7 @@ export async function cambiarEstadoPeriodo(_prev: ActionState, formData: FormDat
   const parsed = z
     .object({ id_periodo: z.coerce.number().int().positive(), estado: z.enum(['Abierto', 'Cerrado']) })
     .safeParse({ id_periodo: formData.get('id_periodo'), estado: formData.get('estado') });
-  if (!parsed.success) return { success: false, message: t('errors.revisarCampos') };
+  if (!parsed.success) return { success: false, message: await errorComun('revisarCampos') };
   const { id_periodo, estado } = parsed.data;
 
   const connection = await getTransaction();
@@ -388,7 +389,7 @@ export async function cambiarEstadoPeriodo(_prev: ActionState, formData: FormDat
   } catch (error) {
     await connection.rollback();
     console.error('Error cambiando estado de periodo:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }

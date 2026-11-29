@@ -1,33 +1,28 @@
-"use client";
+'use client';
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useTheme } from "next-themes";
-import { useTranslations } from "next-intl";
-import { z } from "zod";
-import { loginAction, registerAction } from "@/app/actions/auth";
-import { setThemeAction } from "@/app/actions/theme";
+import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTheme } from 'next-themes';
+import { useTranslations } from 'next-intl';
+import { z } from 'zod';
+import { loginAction, registerAction } from '@/app/actions/auth';
+import { setThemeAction } from '@/app/actions/theme';
+import { Alert } from '@/components/ui/alert';
 
-type Mode = "login" | "register";
+type Mode = 'login' | 'register';
 
 const inputClass =
-  "w-full border-0 border-b border-slate-300 bg-transparent px-0 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-intess focus:outline-none dark:border-slate-600 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-intess-accent";
+  'w-full border-0 border-b border-slate-300 bg-transparent px-0 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-intess focus:outline-none dark:border-slate-600 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-intess-accent';
 
 const labelClass =
-  "block text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400";
+  'block text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400';
 
 const primaryButtonClass =
-  "w-full rounded-full bg-intess py-2.5 text-sm font-semibold text-white transition-colors hover:bg-intess/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-intess focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900";
+  'w-full rounded-full bg-intess py-2.5 text-sm font-semibold text-white transition-colors hover:bg-intess/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-intess focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900';
 
-const errorBannerClass =
-  "rounded-md border border-reprobado/30 bg-reprobado-bg px-3 py-2 text-sm text-reprobado dark:border-reprobado/40 dark:bg-reprobado/15";
-
-const successBannerClass =
-  "rounded-md border border-aprobado/30 bg-aprobado-bg px-3 py-2 text-sm text-aprobado dark:border-aprobado/40 dark:bg-aprobado/15";
-
-const fieldErrorClass = "mt-1 text-xs text-reprobado";
+const fieldErrorClass = 'mt-1 text-xs text-reprobado';
 
 function PasswordToggle({
   visible,
@@ -81,11 +76,11 @@ function PasswordToggle({
 }
 
 export function AuthSwap() {
-  const t = useTranslations("auth");
+  const t = useTranslations('auth');
   const router = useRouter();
   const { theme, setTheme } = useTheme();
 
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>('login');
   const [authError, setAuthError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -98,9 +93,9 @@ export function AuthSwap() {
       z.object({
         email: z
           .string()
-          .min(1, t("errors.emailRequired"))
-          .pipe(z.email(t("errors.emailInvalid"))),
-        password: z.string().min(1, t("errors.passwordRequired")),
+          .min(1, t('errors.correoRequerido'))
+          .pipe(z.email(t('errors.correoInvalido'))),
+        password: z.string().min(1, t('errors.contrasenaRequerida')),
         remember: z.boolean().optional(),
       }),
     [t]
@@ -110,17 +105,17 @@ export function AuthSwap() {
     () =>
       z
         .object({
-          name: z.string().trim().min(1, t("errors.nameRequired")),
+          name: z.string().trim().min(1, t('errors.nombreRequerido')),
           email: z
             .string()
-            .min(1, t("errors.emailRequired"))
-            .pipe(z.email(t("errors.emailInvalid"))),
-          password: z.string().min(8, t("errors.passwordMin")),
+            .min(1, t('errors.correoRequerido'))
+            .pipe(z.email(t('errors.correoInvalido'))),
+          password: z.string().min(8, t('errors.contrasenaMin')),
           confirmPassword: z.string(),
         })
         .refine((data) => data.password === data.confirmPassword, {
-          message: t("errors.confirmMismatch"),
-          path: ["confirmPassword"],
+          message: t('errors.noCoinciden'),
+          path: ['confirmPassword'],
         }),
     [t]
   );
@@ -130,12 +125,12 @@ export function AuthSwap() {
 
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "", remember: false },
+    defaultValues: { email: '', password: '', remember: false },
   });
 
   const registerForm = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   });
 
   function switchMode(next: Mode) {
@@ -151,12 +146,12 @@ export function AuthSwap() {
     setNotice(null);
     const result = await loginAction(values);
     if (result.ok) {
-      if (theme === "light" || theme === "dark") {
+      if (theme === 'light' || theme === 'dark') {
         if (theme !== result.theme) void setThemeAction(theme);
       } else if (result.theme) {
         setTheme(result.theme);
       }
-      router.push("/dashboard");
+      router.push('/dashboard');
       router.refresh();
       return;
     }
@@ -168,14 +163,14 @@ export function AuthSwap() {
     const result = await registerAction(values);
     if (result.ok) {
       registerForm.reset();
-      setNotice(t("requestSent"));
-      setMode("login");
+      setNotice(t('solicitudEnviada'));
+      setMode('login');
       return;
     }
     setAuthError(t(`errors.${result.error}`));
   });
 
-  const loginActive = mode === "login";
+  const loginActive = mode === 'login';
 
   return (
     <div className="relative flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden bg-slate-50 px-4 py-6 md:py-10 dark:bg-slate-950">
@@ -192,48 +187,48 @@ export function AuthSwap() {
       <div className="relative w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200/80 bg-white/80 shadow-2xl backdrop-blur-xl dark:border-slate-700/60 dark:bg-slate-900/80">
         <div
           className={`flex w-[200%] transition-transform duration-500 ease-in-out ${
-            loginActive ? "translate-x-0" : "max-md:translate-x-0 md:-translate-x-1/2"
+            loginActive ? 'translate-x-0' : 'max-md:translate-x-0 md:-translate-x-1/2'
           }`}
         >
           {/* ============ PANEL: LOGIN ============ */}
           <section
-            className={`w-1/2 shrink-0 ${loginActive ? "flex" : "hidden md:flex"}`}
+            className={`w-1/2 shrink-0 ${loginActive ? 'flex' : 'hidden md:flex'}`}
             aria-hidden={!loginActive}
             inert={!loginActive}
           >
             <div className="grid flex-1 md:grid-cols-2">
               {/* Formulario de login */}
               <div className="flex flex-col justify-center p-6 sm:p-8 md:p-12">
-                <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">
-                  {t("loginTitle")}
+                <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">
+                  {t('ingresoTitle')}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {t("loginSubtitle")}
+                  {t('ingresoSubtitle')}
                 </p>
 
                 {loginActive && notice && (
-                  <div role="status" className={`mt-5 ${successBannerClass}`}>
+                  <Alert tono="success" className="mt-5">
                     {notice}
-                  </div>
+                  </Alert>
                 )}
                 {loginActive && authError && (
-                  <div role="alert" className={`mt-5 ${errorBannerClass}`}>
+                  <Alert tono="error" className="mt-5">
                     {authError}
-                  </div>
+                  </Alert>
                 )}
 
                 <form onSubmit={onLogin} noValidate className="mt-6 space-y-5">
                   <div>
                     <label htmlFor="login-email" className={labelClass}>
-                      {t("email")}
+                      {t('correo')}
                     </label>
                     <input
                       id="login-email"
                       type="email"
                       autoComplete="email"
-                      placeholder={t("emailPlaceholder")}
+                      placeholder={t('correoPlaceholder')}
                       className={inputClass}
-                      {...loginForm.register("email")}
+                      {...loginForm.register('email')}
                     />
                     {loginForm.formState.errors.email && (
                       <p className={fieldErrorClass}>
@@ -244,22 +239,22 @@ export function AuthSwap() {
 
                   <div>
                     <label htmlFor="login-password" className={labelClass}>
-                      {t("password")}
+                      {t('contrasena')}
                     </label>
                     <div className="relative">
                       <input
                         id="login-password"
-                        type={showLoginPassword ? "text" : "password"}
+                        type={showLoginPassword ? 'text' : 'password'}
                         autoComplete="current-password"
-                        placeholder={t("passwordPlaceholder")}
+                        placeholder={t('contrasenaPlaceholder')}
                         className={`${inputClass} pr-8`}
-                        {...loginForm.register("password")}
+                        {...loginForm.register('password')}
                       />
                       <PasswordToggle
                         visible={showLoginPassword}
                         onToggle={() => setShowLoginPassword((v) => !v)}
-                        showLabel={t("showPassword")}
-                        hideLabel={t("hidePassword")}
+                        showLabel={t('mostrarContrasena')}
+                        hideLabel={t('ocultarContrasena')}
                       />
                     </div>
                     {loginForm.formState.errors.password && (
@@ -274,9 +269,9 @@ export function AuthSwap() {
                       <input
                         type="checkbox"
                         className="h-4 w-4 rounded border-slate-300 accent-intess"
-                        {...loginForm.register("remember")}
+                        {...loginForm.register('remember')}
                       />
-                      {t("remember")}
+                      {t('recordar')}
                     </label>
                     <button
                       type="button"
@@ -284,7 +279,7 @@ export function AuthSwap() {
                       aria-expanded={forgotOpen}
                       className="font-medium text-intess hover:underline dark:text-intess-accent"
                     >
-                      {t("forgot")}
+                      {t('olvide')}
                     </button>
                   </div>
 
@@ -293,7 +288,7 @@ export function AuthSwap() {
                       role="note"
                       className="rounded-md border border-intess/20 bg-intess-light px-3 py-2 text-xs text-intess dark:border-intess-accent/30 dark:bg-intess/15 dark:text-intess-accent"
                     >
-                      {t("forgotHint")}
+                      {t('olvideAyuda')}
                     </p>
                   )}
 
@@ -303,18 +298,18 @@ export function AuthSwap() {
                     className={primaryButtonClass}
                   >
                     {loginForm.formState.isSubmitting
-                      ? t("loginLoading")
-                      : t("loginButton")}
+                      ? t('ingresando')
+                      : t('ingresar')}
                   </button>
 
                   <p className="text-center text-sm text-slate-500 dark:text-slate-400 md:hidden">
-                    {t("toRegisterTitle")}{" "}
+                    {t('irRegistroTitle')}{' '}
                     <button
                       type="button"
-                      onClick={() => switchMode("register")}
+                      onClick={() => switchMode('register')}
                       className="font-medium text-intess hover:underline dark:text-intess-accent"
                     >
-                      {t("toRegisterCta")}
+                      {t('irRegistroBoton')}
                     </button>
                   </p>
                 </form>
@@ -322,16 +317,16 @@ export function AuthSwap() {
 
               {/* Panel promocional → solicitud de acceso */}
               <div className="hidden flex-col items-center justify-center gap-4 bg-linear-to-br from-intess-dark via-intess to-intess-accent p-8 text-center text-white md:flex md:p-12">
-                <h2 className="text-2xl font-bold">{t("toRegisterTitle")}</h2>
+                <h2 className="text-2xl font-bold">{t('irRegistroTitle')}</h2>
                 <p className="max-w-xs text-sm text-white/85">
-                  {t("toRegisterText")}
+                  {t('irRegistroTexto')}
                 </p>
                 <button
                   type="button"
-                  onClick={() => switchMode("register")}
+                  onClick={() => switchMode('register')}
                   className="mt-2 rounded-full border border-white/70 px-8 py-2.5 text-sm font-semibold transition-colors hover:bg-white/10"
                 >
-                  {t("toRegisterCta")}
+                  {t('irRegistroBoton')}
                 </button>
               </div>
             </div>
@@ -339,39 +334,39 @@ export function AuthSwap() {
 
           {/* ============ PANEL: SOLICITUD DE ACCESO ============ */}
           <section
-            className={`w-1/2 shrink-0 ${loginActive ? "hidden md:flex" : "flex"}`}
+            className={`w-1/2 shrink-0 ${loginActive ? 'hidden md:flex' : 'flex'}`}
             aria-hidden={loginActive}
             inert={loginActive}
           >
             <div className="grid flex-1 md:grid-cols-2">
               {/* Panel promocional → login */}
               <div className="hidden flex-col items-center justify-center gap-4 bg-linear-to-br from-intess-accent via-intess to-intess-dark p-8 text-center text-white md:flex md:p-12">
-                <h2 className="text-2xl font-bold">{t("toLoginTitle")}</h2>
+                <h2 className="text-2xl font-bold">{t('irIngresoTitle')}</h2>
                 <p className="max-w-xs text-sm text-white/85">
-                  {t("toLoginText")}
+                  {t('irIngresoTexto')}
                 </p>
                 <button
                   type="button"
-                  onClick={() => switchMode("login")}
+                  onClick={() => switchMode('login')}
                   className="mt-2 rounded-full border border-white/70 px-8 py-2.5 text-sm font-semibold transition-colors hover:bg-white/10"
                 >
-                  {t("toLoginCta")}
+                  {t('irIngresoBoton')}
                 </button>
               </div>
 
               {/* Formulario de solicitud */}
               <div className="flex flex-col justify-center p-6 sm:p-8 md:p-12">
-                <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">
-                  {t("registerTitle")}
+                <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">
+                  {t('registroTitle')}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {t("registerSubtitle")}
+                  {t('registroSubtitle')}
                 </p>
 
                 {!loginActive && authError && (
-                  <div role="alert" className={`mt-5 ${errorBannerClass}`}>
+                  <Alert tono="error" className="mt-5">
                     {authError}
-                  </div>
+                  </Alert>
                 )}
 
                 <form
@@ -381,15 +376,15 @@ export function AuthSwap() {
                 >
                   <div>
                     <label htmlFor="register-name" className={labelClass}>
-                      {t("name")}
+                      {t('nombre')}
                     </label>
                     <input
                       id="register-name"
                       type="text"
                       autoComplete="name"
-                      placeholder={t("namePlaceholder")}
+                      placeholder={t('nombrePlaceholder')}
                       className={inputClass}
-                      {...registerForm.register("name")}
+                      {...registerForm.register('name')}
                     />
                     {registerForm.formState.errors.name && (
                       <p className={fieldErrorClass}>
@@ -400,15 +395,15 @@ export function AuthSwap() {
 
                   <div>
                     <label htmlFor="register-email" className={labelClass}>
-                      {t("email")}
+                      {t('correo')}
                     </label>
                     <input
                       id="register-email"
                       type="email"
                       autoComplete="email"
-                      placeholder={t("emailPlaceholder")}
+                      placeholder={t('correoPlaceholder')}
                       className={inputClass}
-                      {...registerForm.register("email")}
+                      {...registerForm.register('email')}
                     />
                     {registerForm.formState.errors.email && (
                       <p className={fieldErrorClass}>
@@ -419,22 +414,22 @@ export function AuthSwap() {
 
                   <div>
                     <label htmlFor="register-password" className={labelClass}>
-                      {t("password")}
+                      {t('contrasena')}
                     </label>
                     <div className="relative">
                       <input
                         id="register-password"
-                        type={showRegisterPassword ? "text" : "password"}
+                        type={showRegisterPassword ? 'text' : 'password'}
                         autoComplete="new-password"
-                        placeholder={t("passwordPlaceholder")}
+                        placeholder={t('contrasenaPlaceholder')}
                         className={`${inputClass} pr-8`}
-                        {...registerForm.register("password")}
+                        {...registerForm.register('password')}
                       />
                       <PasswordToggle
                         visible={showRegisterPassword}
                         onToggle={() => setShowRegisterPassword((v) => !v)}
-                        showLabel={t("showPassword")}
-                        hideLabel={t("hidePassword")}
+                        showLabel={t('mostrarContrasena')}
+                        hideLabel={t('ocultarContrasena')}
                       />
                     </div>
                     {registerForm.formState.errors.password && (
@@ -446,22 +441,22 @@ export function AuthSwap() {
 
                   <div>
                     <label htmlFor="register-confirm" className={labelClass}>
-                      {t("confirmPassword")}
+                      {t('confirmarContrasena')}
                     </label>
                     <div className="relative">
                       <input
                         id="register-confirm"
-                        type={showRegisterConfirm ? "text" : "password"}
+                        type={showRegisterConfirm ? 'text' : 'password'}
                         autoComplete="new-password"
-                        placeholder={t("confirmPasswordPlaceholder")}
+                        placeholder={t('confirmarContrasenaPlaceholder')}
                         className={`${inputClass} pr-8`}
-                        {...registerForm.register("confirmPassword")}
+                        {...registerForm.register('confirmPassword')}
                       />
                       <PasswordToggle
                         visible={showRegisterConfirm}
                         onToggle={() => setShowRegisterConfirm((v) => !v)}
-                        showLabel={t("showPassword")}
-                        hideLabel={t("hidePassword")}
+                        showLabel={t('mostrarContrasena')}
+                        hideLabel={t('ocultarContrasena')}
                       />
                     </div>
                     {registerForm.formState.errors.confirmPassword && (
@@ -477,16 +472,16 @@ export function AuthSwap() {
                     className={primaryButtonClass}
                   >
                     {registerForm.formState.isSubmitting
-                      ? t("registerLoading")
-                      : t("registerButton")}
+                      ? t('enviandoSolicitud')
+                      : t('enviarSolicitud')}
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => switchMode("login")}
+                    onClick={() => switchMode('login')}
                     className="w-full text-center text-sm font-medium text-intess hover:underline dark:text-intess-accent"
                   >
-                    {t("backToLogin")}
+                    {t('volverIngreso')}
                   </button>
                 </form>
               </div>

@@ -1,12 +1,11 @@
 'use client';
 
-import { useMemo, useState, useTransition, type FormEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { registrarIncidencia } from '@/app/actions/incidencias';
 import { LEVES_PARA_ESCALAR, TIPOS_FALTA } from '@/lib/disciplina';
-import type { ActionState } from '@/types/actions';
-import { useToast } from '@/components/ui/toast';
+import { useFormAction } from '@/hooks/use-form-action';
 import { FormField, ServerErrorBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
 
 interface Props {
@@ -18,12 +17,11 @@ interface Props {
 
 export function IncidenciaForm({ estudiantes, nieInicial, hoy }: Props) {
   const t = useTranslations('incidencias');
+
+  const tCommon = useTranslations('common');
   const router = useRouter();
-  const toast = useToast();
   const [busqueda, setBusqueda] = useState('');
   const [nie, setNie] = useState(nieInicial ? String(nieInicial) : '');
-  const [state, setState] = useState<ActionState>({});
-  const [pending, start] = useTransition();
 
   // El elegido se conserva aunque la busqueda ya no lo incluya
   const visibles = useMemo(() => {
@@ -32,24 +30,16 @@ export function IncidenciaForm({ estudiantes, nieInicial, hoy }: Props) {
     return estudiantes.filter((e) => String(e.nie) === nie || `${e.nie} ${e.nombre}`.toLocaleLowerCase().includes(q));
   }, [busqueda, estudiantes, nie]);
 
-  // Envio manual: con <form action> React reinicia el formulario y un error borraria la descripcion
-  const enviar = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const datos = new FormData(e.currentTarget);
-    start(async () => {
-      const r = await registrarIncidencia({}, datos);
-      if (r.success && r.id) {
-        toast.success(r.message ?? t('registrada'));
-        router.push(`/dashboard/incidencias/${r.id}`);
-      } else {
-        setState(r);
-      }
-    });
-  };
+  // Envio manual (useFormAction): con <form action> React reinicia el formulario y un error borraria la descripcion
+  const { state, pending, onSubmit } = useFormAction(registrarIncidencia, {
+    onSuccess: (r) => {
+      if (r.id) router.push(`/dashboard/incidencias/${r.id}`);
+    },
+  });
 
   return (
-    <form onSubmit={enviar} className="space-y-5">
-      <ServerErrorBanner message={state.success === false ? (state.message ?? null) : null} />
+    <form onSubmit={onSubmit} className="space-y-5">
+      <ServerErrorBanner message={state.message} />
 
       <FormField label={t('estudiante')} required error={state.errors?.nie?.[0]}>
         <input
@@ -91,7 +81,7 @@ export function IncidenciaForm({ estudiantes, nieInicial, hoy }: Props) {
 
       <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
         <button type="submit" disabled={pending} className={submitButtonClass}>
-          {pending ? t('guardando') : t('registrar')}
+          {pending ? tCommon('guardando') : t('registrar')}
         </button>
       </div>
     </form>

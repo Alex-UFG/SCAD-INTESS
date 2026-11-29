@@ -1,23 +1,28 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { getMatriculas, getSecciones } from '@/app/actions/matriculas';
+import { getMatriculas } from '@/app/actions/matriculas';
+import { getSecciones } from '@/app/actions/secciones';
 import { getCiclos } from '@/app/actions/ciclos';
 import { nombreCompleto, formatFecha } from '@/lib/format';
-import type { EstadoMatricula } from '@/types/academico';
+import { ESTADOS_MATRICULA, type EstadoMatricula } from '@/types/academico';
 import { inputClass } from '@/components/ui/form-field';
 import { RowsTable, type RowsTableRow } from '@/components/ui/rows-table';
 import { Badge, TONO_MATRICULA } from '@/components/ui/badge';
+import { buttonClass } from '@/components/ui/button';
+import { requirePermiso } from '@/lib/permisos';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 type Params = Record<string, string | string[] | undefined>;
-const ESTADOS: EstadoMatricula[] = ['Vigente', 'Retirado', 'Trasladado'];
+const ESTADOS = ESTADOS_MATRICULA;
 
 function uno(v: string | string[] | undefined) {
   return (Array.isArray(v) ? v[0] : v) || '';
 }
 
 export default async function MatriculasPage({ searchParams }: { searchParams: Promise<Params> }) {
+  if (!(await requirePermiso('matricula.ver'))) redirect('/dashboard');
   const sp = await searchParams;
   const [t, locale, ciclos, secciones] = await Promise.all([
     getTranslations('matriculas'),
@@ -46,18 +51,18 @@ export default async function MatriculasPage({ searchParams }: { searchParams: P
       formatFecha(m.fecha_matricula, locale),
       <Badge key="e" tono={TONO_MATRICULA[m.estado]}>{t(`estados.${m.estado}`)}</Badge>,
     ],
-    sort: [m.nie, nombreCompleto(m), `${m.grado}${m.seccion_nombre}`, String(m.fecha_matricula), m.estado],
+    sort: [m.nie, nombreCompleto(m), `${m.grado}${m.seccion_nombre}`, new Date(m.fecha_matricula).getTime(), m.estado],
     search: `${m.nie} ${nombreCompleto(m)} ${m.grado} ${m.seccion_nombre} ${m.especialidad_nombre} ${m.estado}`,
   }));
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
+        <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">{t('listadoTexto')}</p>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
           {t('cicloEscolar')}
           <select name="ciclo" defaultValue={ciclo?.id_ciclo ?? ''} className={`${inputClass} mt-1`}>
@@ -84,7 +89,7 @@ export default async function MatriculasPage({ searchParams }: { searchParams: P
             ))}
           </select>
         </label>
-        <button type="submit" className="rounded-md border border-intess px-4 py-2 text-sm font-medium text-intess hover:bg-intess-light dark:border-intess-accent dark:text-intess-accent dark:hover:bg-intess-accent/10">
+        <button type="submit" className={buttonClass.primary}>
           {t('filtrar')}
         </button>
       </form>

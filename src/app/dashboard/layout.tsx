@@ -1,15 +1,15 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { getPermisosDeRol, ROL_DOCENTE } from "@/lib/permisos";
-import { Sidebar } from "@/components/layout/sidebar";
-import { PerfilDocenteGuard } from "@/components/layout/perfil-docente-guard";
-import { usuarioTieneDocente } from "@/app/actions/docentes";
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
+import { getPermisosDeRol, ROL_DOCENTE } from '@/lib/permisos';
+import { Sidebar } from '@/components/layout/sidebar';
+import { PerfilDocenteGuard } from '@/components/layout/perfil-docente-guard';
+import { usuarioTieneDocente } from '@/app/actions/docentes';
 
 export default async function DashboardLayout({
   children,
-}: LayoutProps<"/dashboard">) {
+}: LayoutProps<'/dashboard'>) {
   const session = await auth();
-  if (!session) redirect("/auth");
+  if (!session) redirect('/auth');
 
   // Gap 1: aprobar un usuario no crea su perfil docente; hasta completarlo no opera
   const [permisos, perfilPendiente] = await Promise.all([

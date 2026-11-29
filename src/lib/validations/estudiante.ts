@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ESTADOS_ESTUDIANTE } from '@/types/persona';
 import { fechaISO, Traductor, claveComoMensaje } from './shared';
 
 /**
@@ -16,7 +17,7 @@ export const createEstudianteSchema = (t: Traductor = claveComoMensaje) =>
     fecha_nacimiento: fechaISO(t('fechaNacimientoInvalida')),
     genero: z.enum(['M', 'F'], { message: t('generoRequerido') }),
     direccion: z.string().max(200).nullable().optional(),
-    estado: z.enum(['Activo', 'Inactivo', 'Retirado', 'Egresado']).default('Activo'),
+    estado: z.enum(ESTADOS_ESTUDIANTE).default('Activo'),
   });
 
 export const estudianteSchema = createEstudianteSchema();

@@ -1,4 +1,4 @@
-export function BrandMark({ className = "h-9 w-9" }: { className?: string }) {
+export function BrandMark({ className = 'h-9 w-9' }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"

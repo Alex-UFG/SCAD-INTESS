@@ -1,7 +1,7 @@
-import { headers } from "next/headers";
-import type { Pool, PoolConnection } from "mysql2/promise";
+import { headers } from 'next/headers';
+import type { Pool, PoolConnection } from 'mysql2/promise';
 
-export type AccionAuditoria = "INSERT" | "UPDATE" | "DELETE" | "LOGIN" | "LOGOUT";
+export type AccionAuditoria = 'INSERT' | 'UPDATE' | 'DELETE' | 'LOGIN' | 'LOGOUT';
 
 interface RegistroAuditoria {
   idUsuario: number;
@@ -12,18 +12,18 @@ interface RegistroAuditoria {
   datosAnteriores?: unknown;
 }
 
-export type Ejecutor = Pick<Pool, "execute"> | Pick<PoolConnection, "execute">;
+export type Ejecutor = Pick<Pool, 'execute'> | Pick<PoolConnection, 'execute'>;
 
 async function ipCliente(): Promise<string> {
   try {
     const hdrs = await headers();
     return (
-      hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      hdrs.get("x-real-ip") ||
-      "0.0.0.0"
+      hdrs.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      hdrs.get('x-real-ip') ||
+      '0.0.0.0'
     );
   } catch {
-    return "0.0.0.0";
+    return '0.0.0.0';
   }
 }
 

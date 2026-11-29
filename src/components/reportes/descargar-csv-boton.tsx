@@ -1,6 +1,7 @@
 'use client';
 
 import { BOM_UTF8, aCsv, type CeldaCsv } from '@/lib/csv';
+import { buttonClass } from '@/components/ui/button';
 
 interface Props {
   /**Encabezados y datos, en el orden en que se exportan */
@@ -8,9 +9,6 @@ interface Props {
   fileName: string;
   label: string;
 }
-
-const buttonClass =
-  'rounded-md border border-slate-300 px-6 py-2 font-medium text-slate-700 transition-colors hover:border-intess hover:text-intess dark:border-slate-700 dark:text-slate-200 dark:hover:border-intess-accent dark:hover:text-intess-accent';
 
 export function DescargarCsvBoton({ filas, fileName, label }: Props) {
   const descargar = () => {
@@ -23,7 +21,7 @@ export function DescargarCsvBoton({ filas, fileName, label }: Props) {
   };
 
   return (
-    <button type="button" onClick={descargar} className={buttonClass}>
+    <button type="button" onClick={descargar} className={`${buttonClass.neutral} px-6`}>
       {label}
     </button>
   );

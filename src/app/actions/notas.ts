@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { db, getTransaction } from '@/lib/db';
 import { requirePermiso, tienePermiso, ROL_DOCENTE } from '@/lib/permisos';
@@ -150,7 +151,7 @@ export async function guardarNotas(_prev: ActionState, formData: FormData): Prom
     })),
   });
   if (!parsed.success) {
-    return { success: false, errors: parsed.error.flatten().fieldErrors, message: parsed.error.issues[0]?.message ?? t('errors.revisarCampos') };
+    return { success: false, errors: parsed.error.flatten().fieldErrors, message: parsed.error.issues[0]?.message ?? await errorComun('revisarCampos') };
   }
   const d = parsed.data;
 
@@ -240,7 +241,7 @@ export async function guardarNotas(_prev: ActionState, formData: FormData): Prom
   } catch (error) {
     await connection.rollback();
     console.error('Error guardando notas:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }

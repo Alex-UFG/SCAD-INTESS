@@ -7,7 +7,8 @@ import { retirarMatricula, trasladarMatricula } from '@/app/actions/matriculas';
 import type { SeccionConEspecialidad } from '@/types/academico';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { useToast } from '@/components/ui/toast';
-import { inputClass } from '@/components/ui/form-field';
+import { FormField, inputClass } from '@/components/ui/form-field';
+import { buttonClass } from '@/components/ui/button';
 
 interface Props {
   idMatricula: number;
@@ -42,7 +43,7 @@ export function MatriculaAcciones({ idMatricula, idSeccion, idCiclo, secciones, 
         ? await retirarMatricula({ id_matricula: idMatricula, motivo, observaciones })
         : await trasladarMatricula({ id_matricula: idMatricula, id_seccion_destino: Number(destino), observaciones });
     if (!r.success) {
-      toast.error(t(`errors.${r.error}`));
+      toast.error(r.message);
       return false;
     }
     toast.success(t(modal === 'retiro' ? 'retirada' : 'trasladada'));
@@ -55,12 +56,12 @@ export function MatriculaAcciones({ idMatricula, idSeccion, idCiclo, secciones, 
     <>
       <span className="flex gap-3">
         {puedeTrasladar && (
-          <button type="button" onClick={() => setModal('traslado')} className="text-xs font-medium text-intess hover:underline dark:text-intess-accent">
+          <button type="button" onClick={() => setModal('traslado')} className={`${buttonClass.link} text-xs`}>
             {t('trasladar')}
           </button>
         )}
         {puedeRetirar && (
-          <button type="button" onClick={() => setModal('retiro')} className="text-xs font-medium text-red-600 hover:underline dark:text-red-400">
+          <button type="button" onClick={() => setModal('retiro')} className={buttonClass.linkDanger}>
             {t('retirar')}
           </button>
         )}
@@ -75,17 +76,15 @@ export function MatriculaAcciones({ idMatricula, idSeccion, idCiclo, secciones, 
         onClose={cerrar}
         danger
       >
-        <label className="block text-sm text-slate-700 dark:text-slate-300">
-          {t('motivo')}
-          <select value={motivo} onChange={(e) => setMotivo(e.target.value as 'Retirado' | 'Trasladado')} className={`${inputClass} mt-1`}>
+        <FormField label={t('motivo')}>
+          <select value={motivo} onChange={(e) => setMotivo(e.target.value as 'Retirado' | 'Trasladado')} className={inputClass}>
             <option value="Retirado">{t('motivos.Retirado')}</option>
             <option value="Trasladado">{t('motivos.Trasladado')}</option>
           </select>
-        </label>
-        <label className="block text-sm text-slate-700 dark:text-slate-300">
-          {t('observaciones')} *
-          <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={3} minLength={5} maxLength={500} required className={`${inputClass} mt-1`} />
-        </label>
+        </FormField>
+        <FormField label={t('observaciones')} required>
+          <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={3} minLength={5} maxLength={500} required className={inputClass} />
+        </FormField>
       </ConfirmModal>
 
       <ConfirmModal
@@ -97,19 +96,17 @@ export function MatriculaAcciones({ idMatricula, idSeccion, idCiclo, secciones, 
         onClose={cerrar}
         confirmDisabled={!destino}
       >
-        <label className="block text-sm text-slate-700 dark:text-slate-300">
-          {t('seccionDestino')} *
-          <select value={destino} onChange={(e) => setDestino(e.target.value)} className={`${inputClass} mt-1`}>
+        <FormField label={t('seccionDestino')} required>
+          <select value={destino} onChange={(e) => setDestino(e.target.value)} className={inputClass}>
             <option value="" disabled>{t('seleccioneSeccion')}</option>
             {destinos.map((s) => (
               <option key={s.id_seccion} value={s.id_seccion}>{s.grado}° {s.nombre} — {s.especialidad_nombre}</option>
             ))}
           </select>
-        </label>
-        <label className="block text-sm text-slate-700 dark:text-slate-300">
-          {t('observaciones')}
-          <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={2} maxLength={500} className={`${inputClass} mt-1`} />
-        </label>
+        </FormField>
+        <FormField label={t('observaciones')}>
+          <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={2} maxLength={500} className={inputClass} />
+        </FormField>
       </ConfirmModal>
     </>
   );

@@ -1,16 +1,18 @@
 'use client';
 
-import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
 import { guardarPeriodo, cambiarEstadoPeriodo, type Periodo } from '@/app/actions/ciclos';
-import type { ActionState } from '@/types/actions';
-import { ActionMessageBanner, inputClass } from '@/components/ui/form-field';
+import { useFormAction } from '@/hooks/use-form-action';
+import { buttonClass } from '@/components/ui/button';
+import { ActionMessageBanner, FormField, inputClass } from '@/components/ui/form-field';
 import { ActionButton } from '@/components/ui/action-button';
 import { Badge, TONO_PERIODO } from '@/components/ui/badge';
 
 function FilaPeriodo({ periodo, editable, cicloActivo }: { periodo: Periodo; editable: boolean; cicloActivo: boolean }) {
   const t = useTranslations('ciclos');
-  const [state, formAction, pending] = useActionState(guardarPeriodo, {} as ActionState);
+
+  const tCommon = useTranslations('common');
+  const { state, pending, onSubmit } = useFormAction(guardarPeriodo);
   const bloqueado = !editable || periodo.estado === 'Cerrado';
 
   return (
@@ -44,21 +46,17 @@ function FilaPeriodo({ periodo, editable, cicloActivo }: { periodo: Periodo; edi
         )}
       </div>
       <ActionMessageBanner state={state} />
-      <form action={formAction} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+      <form onSubmit={onSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
         <input type="hidden" name="id_periodo" value={periodo.id_periodo} />
-        <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
-          {t('fechaInicio')}
-          <input type="date" name="fecha_inicio" defaultValue={periodo.fecha_inicio} disabled={bloqueado} required className={`${inputClass} mt-1 disabled:opacity-60`} />
-          {state.errors?.fecha_inicio?.[0] && <span className="text-red-500 text-xs">{state.errors.fecha_inicio[0]}</span>}
-        </label>
-        <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
-          {t('fechaCierre')}
-          <input type="date" name="fecha_cierre" defaultValue={periodo.fecha_cierre} disabled={bloqueado} required className={`${inputClass} mt-1 disabled:opacity-60`} />
-          {state.errors?.fecha_cierre?.[0] && <span className="text-red-500 text-xs">{state.errors.fecha_cierre[0]}</span>}
-        </label>
+        <FormField label={t('fechaInicio')} required error={state.errors?.fecha_inicio?.[0]}>
+          <input type="date" name="fecha_inicio" defaultValue={periodo.fecha_inicio} disabled={bloqueado} required className={`${inputClass} disabled:opacity-60`} />
+        </FormField>
+        <FormField label={t('fechaCierre')} required error={state.errors?.fecha_cierre?.[0]}>
+          <input type="date" name="fecha_cierre" defaultValue={periodo.fecha_cierre} disabled={bloqueado} required className={`${inputClass} disabled:opacity-60`} />
+        </FormField>
         {!bloqueado && (
-          <button type="submit" disabled={pending} className="rounded-md border border-intess px-4 py-2 text-sm font-medium text-intess hover:bg-intess-light disabled:opacity-50 dark:border-intess-accent dark:text-intess-accent dark:hover:bg-intess-accent/10">
-            {pending ? t('guardando') : t('guardarFechas')}
+          <button type="submit" disabled={pending} className={buttonClass.outline}>
+            {pending ? tCommon('guardando') : t('guardarFechas')}
           </button>
         )}
       </form>

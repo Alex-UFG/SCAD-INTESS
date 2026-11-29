@@ -4,6 +4,7 @@ import { getTutores } from '@/app/actions/tutores';
 import { requirePermiso } from '@/lib/permisos';
 import { nombreCompleto } from '@/lib/format';
 import { RowsTable, type RowsTableRow } from '@/components/ui/rows-table';
+import { buttonClass } from '@/components/ui/button';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,12 +29,12 @@ export default async function TutoresPage() {
   }));
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap justify-between items-center gap-3">
-        <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
+        <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
         {puedeCrear && (
-          <Link href="/dashboard/tutores/nuevo" className="bg-intess hover:bg-intess/85 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">
-            {t('new')}
+          <Link href="/dashboard/tutores/nuevo" className={buttonClass.primary}>
+            {t('nuevo')}
           </Link>
         )}
       </div>

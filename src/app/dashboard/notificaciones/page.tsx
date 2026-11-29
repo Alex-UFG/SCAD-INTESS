@@ -1,4 +1,5 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { formatFechaHora } from '@/lib/format';
 import { getNotificaciones, marcarLeida, marcarTodasLeidas } from '@/app/actions/notificaciones';
 import { ActionButton } from '@/components/ui/action-button';
 import { Badge } from '@/components/ui/badge';
@@ -6,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 export const dynamic = 'force-dynamic';
 
 export default async function NotificacionesPage() {
+  const locale = await getLocale();
   const [t, tCiclos, notificaciones] = await Promise.all([
     getTranslations('notificaciones'),
     getTranslations('ciclos'),
@@ -36,7 +38,7 @@ export default async function NotificacionesPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tono={n.leida ? 'gris' : 'azul'}>{t(n.leida ? 'leida' : 'noLeida')}</Badge>
                   <Badge tono="gris">{t(`tipos.${n.tipo}`)}</Badge>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">{n.creada_en}</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">{formatFechaHora(n.creada_en, locale)}</span>
                 </div>
                 <h2 className={`mt-2 text-sm text-intess-dark dark:text-slate-100 ${n.leida ? 'font-medium' : 'font-bold'}`}>
                   {cierre ? tCiclos('notifCierreTitulo', cierre) : n.titulo}

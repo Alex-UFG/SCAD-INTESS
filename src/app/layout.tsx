@@ -1,29 +1,29 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
-import "./globals.css";
-import { auth } from "@/auth";
-import { Providers } from "@/components/providers";
-import { contarNoLeidas } from "@/app/actions/notificaciones";
-import { AppHeader } from "@/components/layout/app-header";
+import type { Metadata } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale } from 'next-intl/server';
+import './globals.css';
+import { auth } from '@/auth';
+import { Providers } from '@/components/providers';
+import { contarNoLeidas } from '@/app/actions/notificaciones';
+import { AppHeader } from '@/components/layout/app-header';
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
-  title: "SCAD-INTESS",
-  description: "Sistema de Control Académico y Disciplinario del INTESS",
+  title: 'SCAD-INTESS',
+  description: 'Sistema de Control Académico y Disciplinario del INTESS',
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const [locale, session] = await Promise.all([getLocale(), auth()]);
   const unreadCount = session ? await contarNoLeidas() : 0;
 

@@ -1,6 +1,6 @@
-import { notFound, redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import { auth } from "@/auth";
+import { notFound, redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { auth } from '@/auth';
 
 // Slug de la URL -> clave de traduccion en menu.items.
 // Al construir un modulo real, crear su carpeta propia (gana sobre esta ruta
@@ -9,17 +9,17 @@ const MODULOS: Record<string, string> = {};
 
 export default async function ModuloPlaceholderPage({
   params,
-}: PageProps<"/dashboard/[modulo]">) {
+}: PageProps<'/dashboard/[modulo]'>) {
   const session = await auth();
-  if (!session) redirect("/auth");
+  if (!session) redirect('/auth');
 
   const { modulo } = await params;
   const itemKey = MODULOS[modulo];
   if (!itemKey) notFound();
 
   const [tMenu, t] = await Promise.all([
-    getTranslations("menu.items"),
-    getTranslations("placeholder"),
+    getTranslations('menu.items'),
+    getTranslations('placeholder'),
   ]);
 
   return (
@@ -27,7 +27,7 @@ export default async function ModuloPlaceholderPage({
       <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">
         {tMenu(itemKey)}
       </h1>
-      <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-white/50 px-6 py-20 text-center dark:border-slate-700 dark:bg-slate-900/50">
+      <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-white/50 px-6 py-20 text-center dark:border-slate-800 dark:bg-slate-900/50">
         <svg
           aria-hidden="true"
           className="h-10 w-10 text-slate-300 dark:text-slate-600"
@@ -41,10 +41,10 @@ export default async function ModuloPlaceholderPage({
           <path d="M14.7 6.3a4.5 4.5 0 0 0-6.4 6.4L3 18v3h3l5.3-5.3a4.5 4.5 0 0 0 6.4-6.4l-2.9 2.9-2.1-2.1 2.9-2.9z" />
         </svg>
         <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-          {t("title")}
+          {t('title')}
         </p>
         <p className="max-w-sm text-sm text-slate-400 dark:text-slate-500">
-          {t("text")}
+          {t('texto')}
         </p>
       </div>
     </div>

@@ -1,7 +1,7 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
 
 export default async function Home() {
   const session = await auth();
-  redirect(session ? "/dashboard" : "/auth");
+  redirect(session ? '/dashboard' : '/auth');
 }

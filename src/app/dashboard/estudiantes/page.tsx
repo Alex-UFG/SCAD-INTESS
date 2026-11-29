@@ -3,13 +3,14 @@ import { getTranslations } from 'next-intl/server';
 import { getEstudiantes } from '@/app/actions/estudiantes';
 import { requirePermiso } from '@/lib/permisos';
 import { nombreCompleto } from '@/lib/format';
-import type { EstadoEstudiante } from '@/types/persona';
+import { ESTADOS_ESTUDIANTE, type EstadoEstudiante } from '@/types/persona';
 import { EstadoEstudianteBadge } from '@/components/ui/estado-badge';
 import { RowsTable, type RowsTableRow } from '@/components/ui/rows-table';
+import { buttonClass } from '@/components/ui/button';
 
 export const dynamic = 'force-dynamic';
 
-const ESTADOS: EstadoEstudiante[] = ['Activo', 'Inactivo', 'Retirado', 'Egresado'];
+const ESTADOS = ESTADOS_ESTUDIANTE;
 type Params = Record<string, string | string[] | undefined>;
 
 export default async function EstudiantesPage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -51,12 +52,12 @@ export default async function EstudiantesPage({ searchParams }: { searchParams: 
   );
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap justify-between items-center gap-3">
-        <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
+        <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
         {puedeCrear && (
-          <Link href="/dashboard/estudiantes/nuevo" className="bg-intess hover:bg-intess/85 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">
-            {t('new')}
+          <Link href="/dashboard/estudiantes/nuevo" className={buttonClass.primary}>
+            {t('nuevo')}
           </Link>
         )}
       </div>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { formatFechaHora, formatFecha } from '@/lib/format';
 import { redirect } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { getCitaciones } from '@/app/actions/citaciones';
 import { accesoDisciplina } from '@/lib/acceso-disciplina';
 import { ESTADOS_CITACION, type EstadoCitacion } from '@/lib/disciplina';
@@ -12,6 +13,7 @@ import { CitacionAcciones } from '@/components/disciplina/citacion-acciones';
 export const dynamic = 'force-dynamic';
 
 export default async function CitacionesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const locale = await getLocale();
   const sp = await searchParams;
   const acceso = await accesoDisciplina();
   if (!acceso || (!acceso.ver && !acceso.citar)) redirect('/dashboard');
@@ -24,7 +26,7 @@ export default async function CitacionesPage({ searchParams }: { searchParams: P
   const rows: RowsTableRow[] = citaciones.map((c) => ({
     key: String(c.id_citacion),
     cells: [
-      c.fecha_citacion,
+      formatFechaHora(c.fecha_citacion, locale),
       <Link key="e" href={`/dashboard/incidencias/${c.id_incidencia}`} className="font-medium text-intess hover:underline dark:text-intess-accent">
         {c.estudiante}
       </Link>,
@@ -33,7 +35,7 @@ export default async function CitacionesPage({ searchParams }: { searchParams: P
         <span className="block text-xs text-slate-500 dark:text-slate-400">{c.telefono}</span>
       </span>,
       <Badge key="s" tono={TONO_CITACION[c.estado]}>{t(`estados.${c.estado}`)}</Badge>,
-      c.fecha_emision.slice(0, 10),
+      formatFecha(c.fecha_emision.slice(0, 10), locale),
       <CitacionAcciones key="a" idCitacion={c.id_citacion} estado={c.estado} puedeGestionar={acceso.citar} />,
     ],
     sort: [c.fecha_citacion, c.estudiante, c.tutor, c.estado, c.fecha_emision, null],

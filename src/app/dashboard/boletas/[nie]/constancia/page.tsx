@@ -41,7 +41,7 @@ export default async function ConstanciaPage({ params, searchParams }: { params:
   const emitido = t('doc.emitido', { fecha: formatFecha(hoyISO(), locale) });
   const documento: DocumentoPdfDatos = {
     institucion: t('doc.institucion'),
-    lema: tUi('tagline'),
+    lema: tUi('lema'),
     titulo: t('doc.tituloConstancia'),
     subtitulos: [emitido],
     parrafoInicial: t.markup('doc.constanciaCuerpo', { ...valores, b: (chunks) => chunks }),
@@ -68,7 +68,7 @@ export default async function ConstanciaPage({ params, searchParams }: { params:
       <article className="mt-6 rounded-xl border border-slate-200 bg-white p-10 text-sm leading-relaxed text-black print:mt-0 print:rounded-none print:border-0 print:p-0">
         <header className="border-b border-slate-300 pb-4 text-center">
           <p className="text-base font-bold uppercase tracking-wide">{t('doc.institucion')}</p>
-          <p className="text-xs text-slate-600">{tUi('tagline')}</p>
+          <p className="text-xs text-slate-600">{tUi('lema')}</p>
           <h1 className="mt-4 text-lg font-bold uppercase">{t('doc.tituloConstancia')}</h1>
           <p className="text-xs text-slate-600">{t('doc.emitido', { fecha: formatFecha(hoyISO(), locale) })}</p>
         </header>

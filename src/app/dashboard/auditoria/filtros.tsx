@@ -1,7 +1,9 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { buttonClass } from '@/components/ui/button';
+import { inputSmClass as selectClass } from '@/components/ui/form-field';
 
 interface Props {
   usuarios: { id_usuario: number; email: string; nombre: string | null }[];
@@ -10,22 +12,19 @@ interface Props {
   valores: { usuario: string; tabla: string; accion: string; desde: string; hasta: string };
 }
 
-const selectClass =
-  "w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-intess focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100";
-
 export function FiltrosAuditoriaForm({ usuarios, tablas, acciones, valores }: Props) {
-  const t = useTranslations("auditoria");
+  const t = useTranslations('auditoria');
   const hayFiltros = Object.values(valores).some(Boolean);
 
   return (
     <form
       method="get"
-      className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6 dark:border-slate-700 dark:bg-slate-900"
+      className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6 dark:border-slate-800 dark:bg-slate-900"
     >
       <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
-        {t("filtroUsuario")}
+        {t('filtroUsuario')}
         <select name="usuario" defaultValue={valores.usuario} className={`mt-1 ${selectClass}`}>
-          <option value="">{t("todos")}</option>
+          <option value="">{t('todos')}</option>
           {usuarios.map((u) => (
             <option key={u.id_usuario} value={u.id_usuario}>
               {u.nombre ? `${u.nombre} · ${u.email}` : u.email}
@@ -34,9 +33,9 @@ export function FiltrosAuditoriaForm({ usuarios, tablas, acciones, valores }: Pr
         </select>
       </label>
       <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
-        {t("filtroTabla")}
+        {t('filtroTabla')}
         <select name="tabla" defaultValue={valores.tabla} className={`mt-1 ${selectClass}`}>
-          <option value="">{t("todas")}</option>
+          <option value="">{t('todas')}</option>
           {tablas.map((tb) => (
             <option key={tb} value={tb}>
               {tb}
@@ -45,9 +44,9 @@ export function FiltrosAuditoriaForm({ usuarios, tablas, acciones, valores }: Pr
         </select>
       </label>
       <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
-        {t("filtroAccion")}
+        {t('filtroAccion')}
         <select name="accion" defaultValue={valores.accion} className={`mt-1 ${selectClass}`}>
-          <option value="">{t("todas")}</option>
+          <option value="">{t('todas')}</option>
           {acciones.map((a) => (
             <option key={a} value={a}>
               {a}
@@ -56,26 +55,26 @@ export function FiltrosAuditoriaForm({ usuarios, tablas, acciones, valores }: Pr
         </select>
       </label>
       <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
-        {t("filtroDesde")}
+        {t('filtroDesde')}
         <input type="date" name="desde" defaultValue={valores.desde} className={`mt-1 ${selectClass}`} />
       </label>
       <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
-        {t("filtroHasta")}
+        {t('filtroHasta')}
         <input type="date" name="hasta" defaultValue={valores.hasta} className={`mt-1 ${selectClass}`} />
       </label>
       <div className="flex items-end gap-2">
         <button
           type="submit"
-          className="rounded-full bg-intess px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-intess/85"
+          className={buttonClass.primary}
         >
-          {t("filtrar")}
+          {t('filtrar')}
         </button>
         {hayFiltros && (
           <Link
             href="/dashboard/auditoria"
-            className="rounded-full border border-slate-300 px-4 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+            className={buttonClass.neutral}
           >
-            {t("limpiar")}
+            {t('limpiar')}
           </Link>
         )}
       </div>

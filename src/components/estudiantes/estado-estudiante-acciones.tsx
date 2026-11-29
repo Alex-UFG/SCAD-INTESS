@@ -7,7 +7,8 @@ import { cambiarEstadoEstudiante } from '@/app/actions/estudiantes';
 import type { EstadoEstudiante } from '@/types/persona';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { useToast } from '@/components/ui/toast';
-import { inputClass } from '@/components/ui/form-field';
+import { FormField, inputClass } from '@/components/ui/form-field';
+import { buttonClass } from '@/components/ui/button';
 
 type Destino = 'Activo' | 'Inactivo' | 'Egresado';
 
@@ -33,7 +34,7 @@ export function EstadoEstudianteAcciones({ nie, estado }: { nie: number; estado:
     if (!destino) return false;
     const r = await cambiarEstadoEstudiante({ nie, estado: destino, observacion });
     if (!r.success) {
-      toast.error(t(`errors.${r.error}`));
+      toast.error(r.message);
       return false;
     }
     toast.success(t('estadoActualizado'));
@@ -48,11 +49,7 @@ export function EstadoEstudianteAcciones({ nie, estado }: { nie: number; estado:
             key={d}
             type="button"
             onClick={() => setDestino(d)}
-            className={`rounded-full border px-3 py-1 text-xs font-medium ${
-              d === 'Activo'
-                ? 'border-green-600 text-green-700 hover:bg-green-50 dark:border-green-400 dark:text-green-400'
-                : 'border-slate-400 text-slate-600 hover:bg-slate-50 dark:border-slate-500 dark:text-slate-300'
-            }`}
+            className={d === 'Activo' ? buttonClass.pillSuccess : buttonClass.pillNeutral}
           >
             {t(`marcar.${d}`)}
           </button>
@@ -67,11 +64,9 @@ export function EstadoEstudianteAcciones({ nie, estado }: { nie: number; estado:
         onClose={cerrar}
         danger={destino === 'Egresado'}
       >
-        <label className="block text-sm text-slate-700 dark:text-slate-300">
-          {t('observacionEstado')}
-          <textarea value={observacion} onChange={(e) => setObservacion(e.target.value)} rows={2} maxLength={500} className={`${inputClass} mt-1`} />
-          {destino === 'Egresado' && <span className="text-xs text-slate-500">{t('egresoAyuda')}</span>}
-        </label>
+        <FormField label={t('observacionEstado')} hint={destino === 'Egresado' ? t('egresoAyuda') : undefined}>
+          <textarea value={observacion} onChange={(e) => setObservacion(e.target.value)} rows={2} maxLength={500} className={inputClass} />
+        </FormField>
       </ConfirmModal>
     </>
   );

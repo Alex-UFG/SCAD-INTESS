@@ -1,34 +1,21 @@
-"use client";
+'use client';
 
-import { useActionState, useEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
-import { actualizarNombreAction, cambiarPasswordAction } from "@/app/actions/cuenta";
-import { FormField, inputClass, submitButtonClass } from "@/components/ui/form-field";
-import { useToast } from "@/components/ui/toast";
-import type { ActionState } from "@/types/actions";
-
-function useToastDeEstado(state: ActionState) {
-  const toast = useToast();
-  const ultimo = useRef<ActionState | null>(null);
-  useEffect(() => {
-    if (state === ultimo.current || !state.message) return;
-    ultimo.current = state;
-    if (state.success) toast.success(state.message);
-    else if (!state.errors) toast.error(state.message);
-  }, [state, toast]);
-}
+import { useRef } from 'react';
+import { useTranslations } from 'next-intl';
+import { actualizarNombreAction, cambiarPasswordAction } from '@/app/actions/cuenta';
+import { FormField, inputClass, submitButtonClass } from '@/components/ui/form-field';
+import { Alert } from '@/components/ui/alert';
+import { useFormAction } from '@/hooks/use-form-action';
 
 export function FormNombre({ nombreActual }: { nombreActual: string }) {
-  const t = useTranslations("cuenta");
-  const [state, formAction, isPending] = useActionState(
-    actualizarNombreAction,
-    {} as ActionState
-  );
-  useToastDeEstado(state);
+  const t = useTranslations('cuenta');
+
+  const tCommon = useTranslations('common');
+  const { state, pending: isPending, onSubmit } = useFormAction(actualizarNombreAction, { toastErrors: true });
 
   return (
-    <form action={formAction} className="mt-4 space-y-4">
-      <FormField label={t("nombre")} required error={state.errors?.nombre?.[0]}>
+    <form onSubmit={onSubmit} className="mt-4 space-y-4">
+      <FormField label={t('nombre')} required error={state.errors?.nombre?.[0]}>
         <input
           type="text"
           name="nombre"
@@ -41,7 +28,7 @@ export function FormNombre({ nombreActual }: { nombreActual: string }) {
       </FormField>
       <div className="flex justify-end">
         <button type="submit" disabled={isPending} className={submitButtonClass}>
-          {isPending ? t("guardando") : t("guardarNombre")}
+          {isPending ? tCommon('guardando') : t('guardarNombre')}
         </button>
       </div>
     </form>
@@ -49,26 +36,21 @@ export function FormNombre({ nombreActual }: { nombreActual: string }) {
 }
 
 export function FormPassword({ debeCambiar }: { debeCambiar: boolean }) {
-  const t = useTranslations("cuenta");
-  const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction, isPending] = useActionState(
-    cambiarPasswordAction,
-    {} as ActionState
-  );
-  useToastDeEstado(state);
+  const t = useTranslations('cuenta');
 
-  useEffect(() => {
-    if (state.success) formRef.current?.reset();
-  }, [state]);
+  const tCommon = useTranslations('common');
+  const formRef = useRef<HTMLFormElement>(null);
+  const { state, pending: isPending, onSubmit } = useFormAction(cambiarPasswordAction, {
+    toastErrors: true,
+    onSuccess: () => formRef.current?.reset(),
+  });
 
   return (
-    <form ref={formRef} action={formAction} className="mt-4 space-y-4">
+    <form ref={formRef} onSubmit={onSubmit} className="mt-4 space-y-4">
       {debeCambiar && (
-        <p className="rounded-md border border-riesgo/30 bg-riesgo-bg px-3 py-2 text-sm text-riesgo dark:border-riesgo/40 dark:bg-riesgo/15">
-          {t("passwordTemporal")}
-        </p>
+        <Alert tono="warning">{t('contrasenaTemporal')}</Alert>
       )}
-      <FormField label={t("passwordActual")} required error={state.errors?.actual?.[0]}>
+      <FormField label={t('contrasenaActual')} required error={state.errors?.actual?.[0]}>
         <input
           type="password"
           name="actual"
@@ -78,7 +60,7 @@ export function FormPassword({ debeCambiar }: { debeCambiar: boolean }) {
         />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t("passwordNueva")} required error={state.errors?.nueva?.[0]}>
+        <FormField label={t('contrasenaNueva')} required error={state.errors?.nueva?.[0]}>
           <input
             type="password"
             name="nueva"
@@ -90,7 +72,7 @@ export function FormPassword({ debeCambiar }: { debeCambiar: boolean }) {
           />
         </FormField>
         <FormField
-          label={t("passwordConfirmar")}
+          label={t('contrasenaConfirmar')}
           required
           error={state.errors?.confirmar?.[0]}
         >
@@ -105,10 +87,10 @@ export function FormPassword({ debeCambiar }: { debeCambiar: boolean }) {
           />
         </FormField>
       </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400">{t("passwordHint")}</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">{t('contrasenaAyuda')}</p>
       <div className="flex justify-end">
         <button type="submit" disabled={isPending} className={submitButtonClass}>
-          {isPending ? t("guardando") : t("guardarPassword")}
+          {isPending ? tCommon('guardando') : t('guardarContrasena')}
         </button>
       </div>
     </form>

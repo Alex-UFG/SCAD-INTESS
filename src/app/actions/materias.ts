@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket } from 'mysql2';
 import { z } from 'zod';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
@@ -73,7 +74,7 @@ export async function crearMateria(_prev: ActionState, formData: FormData): Prom
 
   const parsed = createMateriaSchema((k) => t(`errors.${k}`)).safeParse(leer(formData));
   if (!parsed.success) {
-    return { success: false, errors: parsed.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: parsed.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const d = parsed.data;
   const connection = await getTransaction();
@@ -96,7 +97,7 @@ export async function crearMateria(_prev: ActionState, formData: FormData): Prom
     await connection.rollback();
     if (isDuplicateEntry(error)) return { success: false, message: t('errors.codigoDuplicado') };
     console.error('Error creando materia:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -110,7 +111,7 @@ export async function editarMateria(_prev: ActionState, formData: FormData): Pro
 
   const parsed = createMateriaSchema((k) => t(`errors.${k}`)).safeParse(leer(formData));
   if (!parsed.success) {
-    return { success: false, errors: parsed.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: parsed.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const d = parsed.data;
   const connection = await getTransaction();
@@ -142,7 +143,7 @@ export async function editarMateria(_prev: ActionState, formData: FormData): Pro
   } catch (error) {
     await connection.rollback();
     console.error('Error editando materia:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -156,7 +157,7 @@ export async function toggleMateriaActiva(_prev: ActionState, formData: FormData
 
   const parsed = z.object({ cod_materia: z.string().trim().toUpperCase().min(1).max(8), activa: z.enum(['0', '1']) })
     .safeParse({ cod_materia: formData.get('cod_materia'), activa: formData.get('activa') });
-  if (!parsed.success) return { success: false, message: t('errors.revisarCampos') };
+  if (!parsed.success) return { success: false, message: await errorComun('revisarCampos') };
   const activa = parsed.data.activa === '1';
 
   const connection = await getTransaction();
@@ -178,7 +179,7 @@ export async function toggleMateriaActiva(_prev: ActionState, formData: FormData
   } catch (error) {
     await connection.rollback();
     console.error('Error cambiando estado de materia:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }

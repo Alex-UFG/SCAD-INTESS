@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { formatFecha } from '@/lib/format';
 import { notFound, redirect } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { getCitacionPorId } from '@/app/actions/citaciones';
 import { accesoDisciplina } from '@/lib/acceso-disciplina';
 import { Badge, TONO_CITACION } from '@/components/ui/badge';
@@ -14,6 +15,7 @@ export const dynamic = 'force-dynamic';
  * aunque la interfaz este en tema oscuro.
  */
 export default async function CitacionPage({ params }: { params: Promise<{ id: string }> }) {
+  const locale = await getLocale();
   const { id } = await params;
   if (!(await accesoDisciplina())) redirect('/dashboard');
   if (!/^\d+$/.test(id)) notFound();
@@ -31,7 +33,7 @@ export default async function CitacionPage({ params }: { params: Promise<{ id: s
   const datos = [
     { label: t('carta.estudiante'), value: `${citacion.estudiante} (NIE ${citacion.nie})` },
     { label: t('carta.seccion'), value: citacion.seccion ?? '—' },
-    { label: t('carta.fecha'), value: fecha },
+    { label: t('carta.fecha'), value: formatFecha(fecha, locale) },
     { label: t('carta.hora'), value: hora },
   ];
 
@@ -50,9 +52,9 @@ export default async function CitacionPage({ params }: { params: Promise<{ id: s
       <article className="mt-6 rounded-xl border border-slate-200 bg-white p-10 text-sm leading-relaxed text-black print:mt-0 print:rounded-none print:border-0 print:p-0">
         <header className="border-b border-slate-300 pb-4 text-center">
           <p className="text-base font-bold uppercase tracking-wide">{t('carta.institucion')}</p>
-          <p className="text-xs text-slate-600">{tUi('tagline')}</p>
+          <p className="text-xs text-slate-600">{tUi('lema')}</p>
           <h1 className="mt-4 text-lg font-bold uppercase">{t('carta.titulo')}</h1>
-          <p className="text-xs text-slate-600">{t('carta.numero', { id: citacion.id_citacion, fecha: citacion.fecha_emision.slice(0, 10) })}</p>
+          <p className="text-xs text-slate-600">{t('carta.numero', { id: citacion.id_citacion, fecha: formatFecha(citacion.fecha_emision.slice(0, 10), locale) })}</p>
         </header>
 
         <p className="mt-6">

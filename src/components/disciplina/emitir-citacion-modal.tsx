@@ -1,14 +1,14 @@
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { emitirCitacion } from '@/app/actions/citaciones';
-import type { ActionState } from '@/types/actions';
+import { useFormAction } from '@/hooks/use-form-action';
+import { buttonClass } from '@/components/ui/button';
 import type { Parentesco } from '@/types/persona';
 import { Modal } from '@/components/ui/modal';
-import { useToast } from '@/components/ui/toast';
 import { FormField, ServerErrorBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
 
 interface Props {
@@ -22,36 +22,26 @@ interface Props {
 
 export function EmitirCitacionModal({ idIncidencia, nie, tutores, ahora }: Props) {
   const t = useTranslations('citaciones');
+
+  const tCommon = useTranslations('common');
   const tTutores = useTranslations('tutores');
   const router = useRouter();
-  const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState<ActionState>({});
-  const [pending, start] = useTransition();
+  const { state, pending, onSubmit, reset } = useFormAction(emitirCitacion, {
+    onSuccess: () => {
+      setOpen(false);
+      router.refresh();
+    },
+  });
 
   const cerrar = () => {
     setOpen(false);
-    setState({});
-  };
-
-  const enviar = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const datos = new FormData(e.currentTarget);
-    start(async () => {
-      const r = await emitirCitacion({}, datos);
-      if (r.success) {
-        toast.success(r.message ?? t('emitida'));
-        cerrar();
-        router.refresh();
-      } else {
-        setState(r);
-      }
-    });
+    reset();
   };
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="rounded-md bg-intess px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-intess/85">
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass.primary}>
         {t('emitir')}
       </button>
 
@@ -59,13 +49,13 @@ export function EmitirCitacionModal({ idIncidencia, nie, tutores, ahora }: Props
         {tutores.length === 0 ? (
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {t('sinTutores')}{' '}
-            <Link href={`/dashboard/estudiantes/${nie}`} className="font-medium text-intess hover:underline dark:text-intess-accent">
+            <Link href={`/dashboard/estudiantes/${nie}`} className={buttonClass.link}>
               {t('irAlExpediente')}
             </Link>
           </p>
         ) : (
-          <form onSubmit={enviar} className="space-y-5">
-            <ServerErrorBanner message={state.success === false ? (state.message ?? null) : null} />
+          <form onSubmit={onSubmit} className="space-y-5">
+            <ServerErrorBanner message={state.message} />
             <input type="hidden" name="id_incidencia" value={idIncidencia} />
 
             <FormField label={t('tutor')} required error={state.errors?.dui_tutor?.[0]}>
@@ -88,7 +78,7 @@ export function EmitirCitacionModal({ idIncidencia, nie, tutores, ahora }: Props
 
             <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
               <button type="submit" disabled={pending} className={submitButtonClass}>
-                {pending ? t('guardando') : t('emitir')}
+                {pending ? tCommon('guardando') : t('emitir')}
               </button>
             </div>
           </form>

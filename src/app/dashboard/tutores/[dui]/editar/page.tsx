@@ -21,12 +21,12 @@ export default async function EditarTutorPage({ params }: { params: Promise<{ du
   if (!tutor) return notFound();
 
   return (
-    <div className="max-w-2xl mx-auto p-6">
+    <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6">
         <Link href={`/dashboard/tutores/${dui}`} className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
-          ← {tCommon('back')}
+          ← {tCommon('volver')}
         </Link>
-        <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">{t('editarTitle')}</h1>
+        <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">{t('editarTitle')}</h1>
       </div>
 
       <TutorForm

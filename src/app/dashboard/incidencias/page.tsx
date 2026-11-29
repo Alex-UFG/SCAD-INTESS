@@ -1,12 +1,14 @@
 import Link from 'next/link';
+import { formatFecha } from '@/lib/format';
 import { redirect } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { getIncidencias } from '@/app/actions/incidencias';
 import { accesoDisciplina } from '@/lib/acceso-disciplina';
 import { ESTADOS_INCIDENCIA, TIPOS_FALTA, type EstadoIncidencia, type TipoFalta } from '@/lib/disciplina';
 import { inputClass, submitButtonClass } from '@/components/ui/form-field';
 import { Badge, TONO_FALTA, TONO_INCIDENCIA } from '@/components/ui/badge';
 import { RowsTable, type RowsTableRow } from '@/components/ui/rows-table';
+import { buttonClass } from '@/components/ui/button';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +17,7 @@ type Params = Record<string, string | string[] | undefined>;
 const primero = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default async function IncidenciasPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const locale = await getLocale();
   const sp = await searchParams;
   const acceso = await accesoDisciplina();
   if (!acceso || (!acceso.ver && !acceso.reportar)) redirect('/dashboard');
@@ -29,7 +32,7 @@ export default async function IncidenciasPage({ searchParams }: { searchParams: 
   const rows: RowsTableRow[] = incidencias.map((i) => ({
     key: String(i.id_incidencia),
     cells: [
-      i.fecha,
+      formatFecha(i.fecha, locale),
       <Link key="e" href={`/dashboard/incidencias/${i.id_incidencia}`} className="font-medium text-intess hover:underline dark:text-intess-accent">
         {i.estudiante}
       </Link>,
@@ -53,7 +56,7 @@ export default async function IncidenciasPage({ searchParams }: { searchParams: 
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{acceso.ver ? t('subtitle') : t('subtitlePropias')}</p>
         </div>
         {acceso.reportar && (
-          <Link href="/dashboard/incidencias/nueva" className="rounded-md bg-intess px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-intess/85">
+          <Link href="/dashboard/incidencias/nueva" className={buttonClass.primary}>
             {t('nueva')}
           </Link>
         )}

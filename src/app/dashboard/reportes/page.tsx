@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 type Params = Record<string, string | string[] | undefined>;
 
 const primero = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const alertaClass = 'font-semibold text-red-600 dark:text-red-400';
+const alertaClass = 'font-semibold text-reprobado';
 
 export default async function ReportesPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
@@ -73,7 +73,7 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
         <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('subtitle')}</p>
         {ciclos.length > 0 && filtros}
-        <p className="mt-6 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+        <p className="mt-6 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
           {t('sinPeriodo')}
         </p>
       </div>
@@ -115,7 +115,7 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
   const sufijo = `${reporte.anio}_P${reporte.numeroPeriodo}`;
   const documento: DocumentoPdfDatos = {
     institucion: tBoletas('doc.institucion'),
-    lema: tUi('tagline'),
+    lema: tUi('lema'),
     titulo: t('doc.titulo'),
     subtitulos: [
       tBoletas('doc.cicloPeriodo', { anio: reporte.anio, numero: reporte.numeroPeriodo }),
@@ -185,9 +185,9 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
       </h2>
       <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {indicadores.map((i) => (
-          <div key={i.key} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+          <div key={i.key} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <dt className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{t(`kpi.${i.key}`)}</dt>
-            <dd className={`mt-1.5 text-2xl font-bold tabular-nums ${i.alerta ? 'text-red-600 dark:text-red-400' : 'text-intess-dark dark:text-slate-100'}`}>
+            <dd className={`mt-1.5 text-2xl font-bold tabular-nums ${i.alerta ? 'text-reprobado' : 'text-intess-dark dark:text-slate-100'}`}>
               {i.value}
             </dd>
             <dd className="mt-1 text-xs text-slate-500 dark:text-slate-400">{i.detalle}</dd>

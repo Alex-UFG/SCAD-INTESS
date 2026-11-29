@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { db, getTransaction } from '@/lib/db';
@@ -158,7 +159,7 @@ export async function getIncidenciaPorId(idIncidencia: number): Promise<Incidenc
 export async function registrarIncidencia(_prev: ActionState, formData: FormData): Promise<ActionState & { id?: number }> {
   const t = await getTranslations('incidencias');
   const session = await requirePermiso('disciplina.reportar');
-  if (!session) return { success: false, message: t('errors.sinPermiso') };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = incidenciaSchema((k) => t(`errors.${k}`)).safeParse({
     nie: texto(formData, 'nie'),
@@ -168,7 +169,7 @@ export async function registrarIncidencia(_prev: ActionState, formData: FormData
     descripcion: texto(formData, 'descripcion'),
   });
   if (!parsed.success) {
-    return { success: false, errors: parsed.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: parsed.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const d = parsed.data;
   if (d.fecha > hoyISO()) return { success: false, errors: { fecha: [t('errors.fechaFutura')] }, message: t('errors.fechaFutura') };
@@ -244,7 +245,7 @@ export async function registrarIncidencia(_prev: ActionState, formData: FormData
   } catch (error) {
     await connection.rollback();
     console.error('Error registrando incidencia:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -258,14 +259,14 @@ export async function registrarIncidencia(_prev: ActionState, formData: FormData
 export async function cambiarEstadoIncidencia(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const t = await getTranslations('incidencias');
   const session = await requirePermiso('disciplina.resolver');
-  if (!session) return { success: false, message: t('errors.sinPermiso') };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = cambioEstadoIncidenciaSchema((k) => t(`errors.${k}`)).safeParse({
     id_incidencia: texto(formData, 'id_incidencia'),
     estado: texto(formData, 'estado'),
     texto: texto(formData, 'texto'),
   });
-  if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message ?? t('errors.revisarCampos') };
+  if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message ?? await errorComun('revisarCampos') };
   const d = parsed.data;
 
   const idUsuario = Number(session.user.id);
@@ -321,7 +322,7 @@ export async function cambiarEstadoIncidencia(_prev: ActionState, formData: Form
   } catch (error) {
     await connection.rollback();
     console.error('Error cambiando estado de incidencia:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -335,7 +336,7 @@ export async function cambiarEstadoIncidencia(_prev: ActionState, formData: Form
 export async function subirEvidencia(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const t = await getTranslations('incidencias');
   const acceso = await accesoDisciplina();
-  if (!acceso) return { success: false, message: t('errors.sinPermiso') };
+  if (!acceso) return { success: false, message: await errorComun('sinPermiso') };
 
   const idIncidencia = Number(formData.get('id_incidencia'));
   if (!Number.isInteger(idIncidencia) || idIncidencia <= 0) return { success: false, message: t('errors.incidenciaInvalida') };
@@ -404,7 +405,7 @@ export async function subirEvidencia(_prev: ActionState, formData: FormData): Pr
 export async function eliminarEvidencia(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const t = await getTranslations('incidencias');
   const acceso = await accesoDisciplina();
-  if (!acceso) return { success: false, message: t('errors.sinPermiso') };
+  if (!acceso) return { success: false, message: await errorComun('sinPermiso') };
 
   const idEvidencia = Number(formData.get('id_evidencia'));
   if (!Number.isInteger(idEvidencia) || idEvidencia <= 0) return { success: false, message: t('errors.evidenciaInvalida') };

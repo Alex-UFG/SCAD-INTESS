@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useSyncExternalStore, useTransition } from "react";
-import { useTheme } from "next-themes";
-import { useTranslations } from "next-intl";
-import { setLocaleAction } from "@/app/actions/locale";
-import { setThemeAction } from "@/app/actions/theme";
-import { locales, type Locale } from "@/i18n/config";
-import { BrandMark } from "@/components/layout/brand-mark";
-import { UserMenu } from "@/components/layout/user-menu";
+import Link from 'next/link';
+import { useSyncExternalStore, useTransition } from 'react';
+import { useTheme } from 'next-themes';
+import { useTranslations } from 'next-intl';
+import { setLocaleAction } from '@/app/actions/locale';
+import { setThemeAction } from '@/app/actions/theme';
+import { locales, type Locale } from '@/i18n/config';
+import { BrandMark } from '@/components/layout/brand-mark';
+import { UserMenu } from '@/components/layout/user-menu';
 
 // Detector de hidratacion: false en SSR, true en el cliente, sin setState en efectos
 const subscribeNoop = () => () => {};
@@ -34,15 +34,15 @@ export function AppHeader({
   userEmail = null,
   unreadCount = 0,
 }: AppHeaderProps) {
-  const t = useTranslations("ui");
+  const t = useTranslations('ui');
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useMounted();
   const [, startTransition] = useTransition();
 
-  const isDark = mounted && resolvedTheme === "dark";
+  const isDark = mounted && resolvedTheme === 'dark';
 
   function toggleTheme() {
-    const next = isDark ? "light" : "dark";
+    const next = isDark ? 'light' : 'dark';
     setTheme(next);
     // Persistencia cross-device: solo aplica si hay sesión activa.
     void setThemeAction(next);
@@ -59,16 +59,16 @@ export function AppHeader({
     <header className="sticky top-0 z-40 h-16 print:hidden border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-700 dark:bg-slate-900/90">
       <div className="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-6">
         <Link
-          href={isAuthenticated ? "/dashboard" : "/auth"}
+          href={isAuthenticated ? '/dashboard' : '/auth'}
           className="flex items-center gap-3"
         >
           <BrandMark className="h-9 w-9" />
           <span className="leading-tight">
             <span className="block text-sm font-semibold text-intess-dark dark:text-slate-100">
-              {t("appName")}
+              {t('nombreApp')}
             </span>
             <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
-              {t("tagline")}
+              {t('lema')}
             </span>
           </span>
         </Link>
@@ -77,7 +77,7 @@ export function AppHeader({
           <div
             className="flex items-center rounded-full border border-slate-200 p-0.5 dark:border-slate-700"
             role="group"
-            aria-label={t("language")}
+            aria-label={t('idioma')}
           >
             {locales.map((l) => (
               <button
@@ -87,8 +87,8 @@ export function AppHeader({
                 aria-pressed={l === locale}
                 className={`rounded-full px-2.5 py-1 text-xs font-medium uppercase transition-colors ${
                   l === locale
-                    ? "bg-intess text-white"
-                    : "text-slate-500 hover:text-intess dark:text-slate-400 dark:hover:text-slate-100"
+                    ? 'bg-intess text-white'
+                    : 'text-slate-500 hover:text-intess dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 {l}
@@ -99,8 +99,8 @@ export function AppHeader({
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={isDark ? t("themeLight") : t("themeDark")}
-            title={t("theme")}
+            aria-label={isDark ? t('temaClaro') : t('temaOscuro')}
+            title={t('tema')}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-colors hover:border-intess hover:text-intess dark:border-slate-700 dark:text-slate-300 dark:hover:border-intess-accent dark:hover:text-intess-accent"
           >
             {isDark ? (
@@ -136,8 +136,8 @@ export function AppHeader({
           {isAuthenticated && (
             <Link
               href="/dashboard/notificaciones"
-              aria-label={t("notifications")}
-              title={t("notifications")}
+              aria-label={t('notificaciones')}
+              title={t('notificaciones')}
               className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-colors hover:border-intess hover:text-intess dark:border-slate-700 dark:text-slate-300 dark:hover:border-intess-accent dark:hover:text-intess-accent"
             >
               <svg
@@ -154,8 +154,8 @@ export function AppHeader({
                 <path d="M10 19a2 2 0 0 0 4 0" />
               </svg>
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">
-                  {unreadCount > 99 ? "99+" : unreadCount}
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-reprobado px-1 text-[10px] font-semibold text-white">
+                  {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
             </Link>

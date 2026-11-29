@@ -7,7 +7,8 @@ import { cambiarEstadoIncidencia } from '@/app/actions/incidencias';
 import { ESTADOS_CON_TEXTO, TRANSICIONES_INCIDENCIA, type EstadoIncidencia } from '@/lib/disciplina';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { useToast } from '@/components/ui/toast';
-import { inputClass } from '@/components/ui/form-field';
+import { FormField, inputClass } from '@/components/ui/form-field';
+import { buttonClass } from '@/components/ui/button';
 
 const MIN_TEXTO = 10;
 
@@ -39,7 +40,7 @@ export function EstadoIncidenciaAcciones({ idIncidencia, estado }: { idIncidenci
     fd.set('texto', texto);
     const r = await cambiarEstadoIncidencia({}, fd);
     if (!r.success) {
-      toast.error(r.message ?? t('errors.errorServidor'));
+      toast.error(r.message);
       return false;
     }
     toast.success(r.message ?? t('estadoActualizado'));
@@ -54,7 +55,7 @@ export function EstadoIncidenciaAcciones({ idIncidencia, estado }: { idIncidenci
             key={d}
             type="button"
             onClick={() => setDestino(d)}
-            className="rounded-md bg-intess px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-intess/85"
+            className={buttonClass.primary}
           >
             {t(`acciones.${clave(d)}`)}
           </button>
@@ -69,8 +70,7 @@ export function EstadoIncidenciaAcciones({ idIncidencia, estado }: { idIncidenci
         onClose={cerrar}
       >
         {pideTexto && (
-          <label className="block space-y-2 text-sm font-medium text-slate-700 dark:text-slate-300">
-            <span>{t(destino === 'Apelada' ? 'motivoApelacion' : 'resolucion')} *</span>
+          <FormField label={t(destino === 'Apelada' ? 'motivoApelacion' : 'resolucion')} required>
             <textarea
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
@@ -79,7 +79,7 @@ export function EstadoIncidenciaAcciones({ idIncidencia, estado }: { idIncidenci
               placeholder={t(destino === 'Apelada' ? 'motivoPlaceholder' : 'resolucionPlaceholder')}
               className={inputClass}
             />
-          </label>
+          </FormField>
         )}
       </ConfirmModal>
     </>

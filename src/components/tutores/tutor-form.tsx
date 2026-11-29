@@ -4,9 +4,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { createTutorSchema, TutorFormData } from '@/lib/validations/tutor';
-import { createTutor, updateTutor } from '@/app/actions/tutores';
+import { crearTutor, editarTutor } from '@/app/actions/tutores';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { useToast } from '@/components/ui/toast';
 import { FormField, ServerErrorBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
 
 interface TutorFormProps {
@@ -19,6 +20,7 @@ export function TutorForm({ dui, defaultValues }: TutorFormProps) {
   const t = useTranslations('tutores');
   const tCommon = useTranslations('common');
   const router = useRouter();
+  const toast = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const esEdicion = dui !== undefined;
 
@@ -31,18 +33,19 @@ export function TutorForm({ dui, defaultValues }: TutorFormProps) {
 
   const onSubmit = async (data: TutorFormData) => {
     setServerError(null);
-    const result = esEdicion ? await updateTutor(dui, data) : await createTutor(data);
+    const result = esEdicion ? await editarTutor(dui, data) : await crearTutor(data);
 
     if (result.success) {
+      toast.success(t(esEdicion ? 'actualizado' : 'creado'));
       router.push(esEdicion ? `/dashboard/tutores/${dui}` : '/dashboard/tutores');
       router.refresh();
     } else {
-      setServerError(t(`errors.${result.error ?? 'checkFields'}`));
+      setServerError(result.message ?? tCommon('errors.revisarCampos'));
     }
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 shadow rounded-lg border border-slate-200 dark:border-slate-800 p-6">
+    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6">
       <ServerErrorBanner message={serverError} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -76,7 +79,7 @@ export function TutorForm({ dui, defaultValues }: TutorFormProps) {
             <input type="text" {...register('telefono_alterno')} className={inputClass} />
           </FormField>
 
-          <FormField label={t('email')} error={errors.email?.message}>
+          <FormField label={t('correo')} error={errors.email?.message}>
             <input type="email" {...register('email')} className={inputClass} />
           </FormField>
 
@@ -88,7 +91,7 @@ export function TutorForm({ dui, defaultValues }: TutorFormProps) {
 
         <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
           <button type="submit" disabled={isSubmitting} className={submitButtonClass}>
-            {isSubmitting ? tCommon('saving') : esEdicion ? t('guardarCambios') : t('guardar')}
+            {isSubmitting ? tCommon('guardando') : esEdicion ? tCommon('guardarCambios') : t('guardar')}
           </button>
         </div>
       </form>

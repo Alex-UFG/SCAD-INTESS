@@ -1,28 +1,28 @@
-import NextAuth from "next-auth";
-import Credentials from "next-auth/providers/credentials";
-import bcrypt from "bcrypt";
-import type { RowDataPacket } from "mysql2";
-import { db } from "@/lib/db";
+import NextAuth from 'next-auth';
+import Credentials from 'next-auth/providers/credentials';
+import bcrypt from 'bcrypt';
+import type { RowDataPacket } from 'mysql2';
+import { db } from '@/lib/db';
 
 interface UsuarioRow extends RowDataPacket {
   id_usuario: number;
   email: string;
   password_hash: string;
   id_rol: number;
-  estado: "Activo" | "Inactivo" | "Bloqueado";
+  estado: 'Activo' | 'Inactivo' | 'Bloqueado';
   nombre: string | null;
 }
 
 if (!process.env.AUTH_SECRET) {
-  throw new Error("AUTH_SECRET es obligatorio (genera uno con: npx auth secret)");
+  throw new Error('AUTH_SECRET es obligatorio (genera uno con: npx auth secret)');
 }
 
 export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   secret: process.env.AUTH_SECRET,
   // Vercel sirve tras proxy: se confia en el host de la peticion
   trustHost: true,
-  session: { strategy: "jwt" },
-  pages: { signIn: "/auth" },
+  session: { strategy: 'jwt' },
+  pages: { signIn: '/auth' },
   providers: [
     Credentials({
       credentials: {
@@ -30,8 +30,8 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         password: {},
       },
       async authorize(credentials) {
-        const email = String(credentials?.email ?? "").trim().toLowerCase();
-        const password = String(credentials?.password ?? "");
+        const email = String(credentials?.email ?? '').trim().toLowerCase();
+        const password = String(credentials?.password ?? '');
         if (!email || !password) return null;
 
         const [rows] = await db.query<UsuarioRow[]>(
@@ -45,13 +45,13 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           [email]
         );
         const user = rows[0];
-        if (!user || user.estado !== "Activo") return null;
+        if (!user || user.estado !== 'Activo') return null;
 
         const valid = await bcrypt.compare(password, user.password_hash);
         if (!valid) return null;
 
         await db.query(
-          "UPDATE usuario SET ultimo_acceso = NOW() WHERE id_usuario = ?",
+          'UPDATE usuario SET ultimo_acceso = NOW() WHERE id_usuario = ?',
           [user.id_usuario]
         );
 
@@ -70,7 +70,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         token.id = user.id;
         token.rol = user.rol;
       }
-      if (trigger === "update" && typeof session?.user?.name === "string") {
+      if (trigger === 'update' && typeof session?.user?.name === 'string') {
         token.name = session.user.name;
       }
       return token;

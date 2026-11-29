@@ -34,6 +34,8 @@ interface RowsTableProps {
   searchable?: boolean;
   /**Ordenamiento inicial: indice de columna y direccion */
   defaultSort?: { column: number; dir: 'asc' | 'desc' };
+  /**Dentro de una tarjeta que ya tiene borde: no dibuja su propio marco */
+  embedded?: boolean;
   /**Contenido junto al buscador (filtros, contadores) */
   toolbar?: ReactNode;
 }
@@ -42,7 +44,7 @@ const rowKey = (r: RowsTableRow) => r.key;
 const searchText = (r: RowsTableRow) => r.search;
 
 /**Adaptador de DataTable (kit compartido) para paginas de servidor */
-export function RowsTable({ columns, rows, emptyText, pageSize = 20, searchable = true, defaultSort, toolbar }: RowsTableProps) {
+export function RowsTable({ columns, rows, emptyText, pageSize = 20, searchable = true, defaultSort, toolbar, embedded = false }: RowsTableProps) {
   const cols = useMemo<Column<RowsTableRow>[]>(
     () =>
       columns.map((c, i) => ({
@@ -59,7 +61,7 @@ export function RowsTable({ columns, rows, emptyText, pageSize = 20, searchable 
 
   return (
     <section
-      className={`overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${
+      className={`${embedded ? '-mx-4' : 'overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'} ${
         searchable || toolbar ? 'pt-4' : ''
       }`}
     >

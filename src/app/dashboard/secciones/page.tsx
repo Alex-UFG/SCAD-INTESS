@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import { getSecciones, getCiclosAbiertos } from '@/app/actions/secciones';
+import { getSecciones } from '@/app/actions/secciones';
+import { getCiclosAbiertos } from '@/app/actions/matriculas';
 import { getEspecialidadesActivas, getDocentes } from '@/app/actions/docentes';
 import { requirePermiso } from '@/lib/permisos';
 import { RowsTable, type RowsTableRow } from '@/components/ui/rows-table';
@@ -51,9 +52,9 @@ export default async function SeccionesPage() {
   }));
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap justify-between items-center gap-3">
-        <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
+        <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
         {puedeEditar && <FormSeccion especialidades={especialidades} ciclos={ciclos} docentes={docentes} trigger={t('nueva')} />}
       </div>
 

@@ -1,10 +1,11 @@
-import { Fragment } from "react";
-import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import type { RowDataPacket } from "mysql2";
-import { auth } from "@/auth";
-import { db } from "@/lib/db";
-import { togglePermisoAction } from "@/app/actions/admin";
+import { Fragment } from 'react';
+import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import type { RowDataPacket } from 'mysql2';
+import { requireAdmin } from '@/lib/session';
+import { db } from '@/lib/db';
+import { togglePermisoAction } from '@/app/actions/admin';
+import { ROL_ADMIN } from '@/lib/roles';
 
 interface RolRow extends RowDataPacket {
   id_rol: number;
@@ -25,20 +26,18 @@ interface RolPermisoRow extends RowDataPacket {
 }
 
 export default async function RolesPage() {
-  const session = await auth();
-  if (!session) redirect("/auth");
-  if (session.user.rol !== 1) redirect("/dashboard");
+  if (!(await requireAdmin())) redirect('/dashboard');
 
-  const t = await getTranslations("roles");
+  const t = await getTranslations('roles');
 
   const [[roles], [permisos], [asignaciones]] = await Promise.all([
     db.query<RolRow[]>(
-      "SELECT id_rol, nombre, descripcion FROM rol ORDER BY id_rol"
+      'SELECT id_rol, nombre, descripcion FROM rol ORDER BY id_rol'
     ),
     db.query<PermisoRow[]>(
-      "SELECT id_permiso, codigo, descripcion, modulo FROM permiso ORDER BY modulo, codigo"
+      'SELECT id_permiso, codigo, descripcion, modulo FROM permiso ORDER BY modulo, codigo'
     ),
-    db.query<RolPermisoRow[]>("SELECT id_rol, id_permiso FROM rol_permiso"),
+    db.query<RolPermisoRow[]>('SELECT id_rol, id_permiso FROM rol_permiso'),
   ]);
 
   const concedidos = new Set(
@@ -50,10 +49,10 @@ export default async function RolesPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">
-        {t("title")}
+        {t('title')}
       </h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-        {t("subtitle")}
+        {t('subtitle')}
       </p>
 
       {/* Tarjetas de rol (solo escritorio; en movil la descripcion va en el acordeon) */}
@@ -61,7 +60,7 @@ export default async function RolesPage() {
         {roles.map((r) => (
           <div
             key={r.id_rol}
-            className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+            className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
           >
             <p className="text-sm font-semibold text-intess-dark dark:text-slate-100">
               {r.nombre}
@@ -76,7 +75,7 @@ export default async function RolesPage() {
       {/* Movil: acordeon por rol */}
       <section className="mt-6 space-y-3 lg:hidden">
         {roles.map((r) => {
-          const esAdmin = r.id_rol === 1;
+          const esAdmin = r.id_rol === ROL_ADMIN;
           const totalRol = esAdmin
             ? permisos.length
             : permisos.filter((p) => concedidos.has(`${r.id_rol}:${p.id_permiso}`))
@@ -84,7 +83,7 @@ export default async function RolesPage() {
           return (
             <details
               key={r.id_rol}
-              className="group rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+              className="group rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
                 <div className="min-w-0">
@@ -116,7 +115,7 @@ export default async function RolesPage() {
               <div className="border-t border-slate-100 px-4 pb-4 dark:border-slate-800">
                 {esAdmin && (
                   <p className="mt-3 rounded-lg bg-intess-light px-3 py-2 text-xs text-intess dark:bg-intess/15 dark:text-intess-accent">
-                    {t("adminLocked")}
+                    {t('adminBloqueado')}
                   </p>
                 )}
                 {modulos.map((modulo) => (
@@ -146,7 +145,7 @@ export default async function RolesPage() {
                               </div>
                               {esAdmin ? (
                                 <span
-                                  aria-label={t("adminLocked")}
+                                  aria-label={t('adminBloqueado')}
                                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-intess/10 text-xs text-intess dark:bg-intess/25 dark:text-intess-accent"
                                 >
                                   ●
@@ -162,7 +161,7 @@ export default async function RolesPage() {
                                   <input
                                     type="hidden"
                                     name="conceder"
-                                    value={tiene ? "0" : "1"}
+                                    value={tiene ? '0' : '1'}
                                   />
                                   <button
                                     type="submit"
@@ -170,8 +169,8 @@ export default async function RolesPage() {
                                     title={p.codigo}
                                     className={`inline-flex h-7 w-7 items-center justify-center rounded-md border text-xs font-bold transition-colors ${
                                       tiene
-                                        ? "border-intess bg-intess text-white hover:bg-intess/80"
-                                        : "border-slate-300 text-transparent hover:border-intess hover:text-intess/40 dark:border-slate-600"
+                                        ? 'border-intess bg-intess text-white hover:bg-intess/80'
+                                        : 'border-slate-300 text-transparent hover:border-intess hover:text-intess/40 dark:border-slate-600'
                                     }`}
                                   >
                                     ●
@@ -191,20 +190,20 @@ export default async function RolesPage() {
       </section>
 
       {/* Escritorio: matriz de permisos */}
-      <section className="mt-6 hidden rounded-xl border border-slate-200 bg-white lg:block dark:border-slate-700 dark:bg-slate-900">
+      <section className="mt-6 hidden rounded-xl border border-slate-200 bg-white lg:block dark:border-slate-800 dark:bg-slate-900">
         <div className="px-5 pt-5">
           <h2 className="text-sm font-semibold text-intess-dark dark:text-slate-100">
-            {t("matrixTitle")}
+            {t('matrizTitle')}
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {t("adminLocked")}
+            {t('adminBloqueado')}
           </p>
         </div>
         <div className="mt-3 overflow-x-auto pb-2">
           <table className="w-full min-w-190 text-left text-sm">
             <thead>
               <tr className="border-y border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                <th className="px-5 py-2.5 font-medium">{t("permiso")}</th>
+                <th className="px-5 py-2.5 font-medium">{t('permiso')}</th>
                 {roles.map((r) => (
                   <th key={r.id_rol} className="px-3 py-2.5 text-center font-medium">
                     {r.nombre}
@@ -244,12 +243,12 @@ export default async function RolesPage() {
                           const tiene = concedidos.has(
                             `${r.id_rol}:${p.id_permiso}`
                           );
-                          const bloqueado = r.id_rol === 1;
+                          const bloqueado = r.id_rol === ROL_ADMIN;
                           return (
                             <td key={r.id_rol} className="px-3 py-2.5 text-center">
                               {bloqueado ? (
                                 <span
-                                  aria-label={t("adminLocked")}
+                                  aria-label={t('adminBloqueado')}
                                   className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-intess/10 text-xs text-intess dark:bg-intess/25 dark:text-intess-accent"
                                 >
                                   ●
@@ -265,7 +264,7 @@ export default async function RolesPage() {
                                   <input
                                     type="hidden"
                                     name="conceder"
-                                    value={tiene ? "0" : "1"}
+                                    value={tiene ? '0' : '1'}
                                   />
                                   <button
                                     type="submit"
@@ -273,8 +272,8 @@ export default async function RolesPage() {
                                     title={p.codigo}
                                     className={`inline-flex h-6 w-6 items-center justify-center rounded-md border text-xs font-bold transition-colors ${
                                       tiene
-                                        ? "border-intess bg-intess text-white hover:bg-intess/80"
-                                        : "border-slate-300 text-transparent hover:border-intess hover:text-intess/40 dark:border-slate-600"
+                                        ? 'border-intess bg-intess text-white hover:bg-intess/80'
+                                        : 'border-slate-300 text-transparent hover:border-intess hover:text-intess/40 dark:border-slate-600'
                                     }`}
                                   >
                                     ●

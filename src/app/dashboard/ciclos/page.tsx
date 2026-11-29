@@ -32,10 +32,10 @@ export default async function CiclosPage() {
   }));
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
+          <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">{t('title')}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">{t('subtitle')}</p>
         </div>
         {puedeEditar && <FormCiclo />}

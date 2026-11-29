@@ -1,5 +1,7 @@
 'use server';
 
+import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { Tutor, Parentesco } from '@/types/persona';
@@ -9,12 +11,11 @@ import { requirePermiso } from '@/lib/permisos';
 import { DUI_REGEX } from '@/lib/validations/shared';
 import { registrarAuditoria } from '@/lib/audit';
 import { revalidatePath } from 'next/cache';
+import type { ActionState } from '@/types/actions';
 import { z } from 'zod';
 
 /**Resultado de las mutaciones de este modulo (claves de `tutores.errors`) */
-export type ResultadoTutor =
-  | { success: true; dui_tutor?: string; sinTutor?: boolean }
-  | { success: false; error: string; errors?: Record<string, string[]> };
+export type ResultadoTutor = ActionState & { dui_tutor?: string; sinTutor?: boolean };
 
 export interface EstudianteDelTutor {
   nie: number;
@@ -33,7 +34,7 @@ export async function getTutores(): Promise<Tutor[]> {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM tutor ORDER BY primer_apellido, primer_nombre');
     return rows as Tutor[];
   } catch (error) {
-    console.error('Error fetching tutores:', error);
+    console.error('Error consultando tutores:', error);
     throw new Error('fetchError');
   }
 }
@@ -45,7 +46,7 @@ export async function getTutorPorDui(dui_tutor: string): Promise<Tutor | null> {
     if (rows.length === 0) return null;
     return rows[0] as Tutor;
   } catch (error) {
-    console.error('Error fetching tutor:', error);
+    console.error('Error consultando tutor:', error);
     throw new Error('fetchError');
   }
 }
@@ -65,13 +66,14 @@ export async function getEstudiantesDelTutor(dui_tutor: string): Promise<Estudia
   return rows.map((r) => ({ ...r, contacto_principal: Boolean(r.contacto_principal) })) as EstudianteDelTutor[];
 }
 
-export async function createTutor(data: TutorFormData): Promise<ResultadoTutor> {
+export async function crearTutor(data: TutorFormData): Promise<ResultadoTutor> {
+  const t = await getTranslations('tutores');
   const session = await requirePermiso('matricula.crear');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = tutorSchema.safeParse(data);
   if (!parsed.success) {
-    return { success: false, error: 'checkFields', errors: parsed.error.flatten().fieldErrors };
+    return { success: false, message: await errorComun('revisarCampos'), errors: parsed.error.flatten().fieldErrors };
   }
 
   const connection = await getTransaction();
@@ -99,23 +101,24 @@ export async function createTutor(data: TutorFormData): Promise<ResultadoTutor> 
   } catch (error) {
     await connection.rollback();
     if (isDuplicateEntry(error)) {
-      return { success: false, error: 'duiDuplicado' };
+      return { success: false, message: t('errors.duiDuplicado') };
     }
-    console.error('Error creating tutor:', error);
-    return { success: false, error: 'createError' };
+    console.error('Error creando tutor:', error);
+    return { success: false, message: t('errors.createError') };
   } finally {
     connection.release();
   }
 }
 
 /**Edita los datos de contacto; el DUI (PK) es inmutable */
-export async function updateTutor(dui_tutor: string, data: TutorFormData): Promise<ResultadoTutor> {
+export async function editarTutor(dui_tutor: string, data: TutorFormData): Promise<ResultadoTutor> {
+  const t = await getTranslations('tutores');
   const session = await requirePermiso('matricula.editar');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = tutorSchema.safeParse(data);
   if (!parsed.success || parsed.data.dui_tutor !== dui_tutor) {
-    return { success: false, error: 'checkFields', errors: parsed.success ? undefined : parsed.error.flatten().fieldErrors };
+    return { success: false, message: await errorComun('revisarCampos'), errors: parsed.success ? undefined : parsed.error.flatten().fieldErrors };
   }
 
   const connection = await getTransaction();
@@ -126,7 +129,7 @@ export async function updateTutor(dui_tutor: string, data: TutorFormData): Promi
     );
     if (anteriores.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'noExiste' };
+      return { success: false, message: t('errors.noExiste') };
     }
 
     const { primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, telefono_principal, telefono_alterno, email, ocupacion } = parsed.data;
@@ -153,20 +156,21 @@ export async function updateTutor(dui_tutor: string, data: TutorFormData): Promi
     return { success: true, dui_tutor };
   } catch (error) {
     await connection.rollback();
-    console.error('Error updating tutor:', error);
-    return { success: false, error: 'updateError' };
+    console.error('Error editando tutor:', error);
+    return { success: false, message: t('errors.updateError') };
   } finally {
     connection.release();
   }
 }
 
 export async function vincularEstudianteTutor(data: EstudianteTutorFormData): Promise<ResultadoTutor> {
+  const t = await getTranslations('tutores');
   const session = await requirePermiso('matricula.editar');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = estudianteTutorSchema.safeParse(data);
   if (!parsed.success) {
-    return { success: false, error: 'checkFields', errors: parsed.error.flatten().fieldErrors };
+    return { success: false, message: await errorComun('revisarCampos'), errors: parsed.error.flatten().fieldErrors };
   }
 
   const connection = await getTransaction();
@@ -182,7 +186,7 @@ export async function vincularEstudianteTutor(data: EstudianteTutorFormData): Pr
     );
     if (estudianteRows.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'estudianteNoExiste' };
+      return { success: false, message: t('errors.estudianteNoExiste') };
     }
 
     if (contacto_principal) {
@@ -227,8 +231,8 @@ export async function vincularEstudianteTutor(data: EstudianteTutorFormData): Pr
     return { success: true };
   } catch (error) {
     await connection.rollback();
-    console.error('Error linking tutor:', error);
-    return { success: false, error: 'vincularError' };
+    console.error('Error vinculando tutor:', error);
+    return { success: false, message: t('errors.vincularError') };
   } finally {
     connection.release();
   }
@@ -245,11 +249,12 @@ const desvincularSchema = z.object({
  * sinTutor=true para que la UI lo advierta.
  */
 export async function desvincularEstudianteTutor(input: unknown): Promise<ResultadoTutor> {
+  const t = await getTranslations('tutores');
   const session = await requirePermiso('matricula.editar');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = desvincularSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: 'checkFields' };
+  if (!parsed.success) return { success: false, message: await errorComun('revisarCampos') };
   const { nie, dui_tutor } = parsed.data;
 
   const connection = await getTransaction();
@@ -262,7 +267,7 @@ export async function desvincularEstudianteTutor(input: unknown): Promise<Result
     );
     if (vinculo.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'vinculoNoExiste' };
+      return { success: false, message: t('errors.vinculoNoExiste') };
     }
 
     await connection.execute('DELETE FROM estudiante_tutor WHERE nie = ? AND dui_tutor = ?', [nie, dui_tutor]);
@@ -294,8 +299,8 @@ export async function desvincularEstudianteTutor(input: unknown): Promise<Result
     return { success: true, sinTutor: restantes.length === 0 };
   } catch (error) {
     await connection.rollback();
-    console.error('Error unlinking tutor:', error);
-    return { success: false, error: 'desvincularError' };
+    console.error('Error desvinculando tutor:', error);
+    return { success: false, message: t('errors.desvincularError') };
   } finally {
     connection.release();
   }

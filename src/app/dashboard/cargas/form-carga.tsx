@@ -1,16 +1,16 @@
 'use client';
 
-import { useActionState, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { ESPECIALIDAD_GENERAL } from '@/lib/constantes';
 import { useTranslations } from 'next-intl';
 import { asignarCarga } from '@/app/actions/cargas';
 import type { DocenteRow } from '@/app/actions/docentes';
 import type { Materia } from '@/app/actions/materias';
 import type { SeccionDetalle } from '@/app/actions/secciones';
-import type { ActionState } from '@/types/actions';
+import { useFormAction } from '@/hooks/use-form-action';
+import { buttonClass } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { FormField, ActionMessageBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
-
-const ESPECIALIDAD_GENERAL = 1;
 
 interface Props {
   idCiclo: number;
@@ -22,9 +22,14 @@ interface Props {
 
 export function FormCarga({ idCiclo, anio, docentes, materias, secciones }: Props) {
   const t = useTranslations('cargas');
+
+  const tCommon = useTranslations('common');
   const [open, setOpen] = useState(false);
   const [idSeccion, setIdSeccion] = useState('');
-  const [state, formAction, pending] = useActionState(asignarCarga, {} as ActionState);
+  const cerrar = () => {
+    setOpen(false); setIdSeccion('');
+  };
+  const { state, pending, onSubmit, reset } = useFormAction(asignarCarga, { onSuccess: cerrar });
 
   // Solo materias coherentes con la seccion elegida (mismo grado; misma
   // especialidad o transversal). El servidor valida lo mismo.
@@ -36,13 +41,16 @@ export function FormCarga({ idCiclo, anio, docentes, materias, secciones }: Prop
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="bg-intess hover:bg-intess/85 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass.primary}>
         {t('asignar')}
       </button>
 
-      <Modal title={t('formTitle', { anio })} open={open} onClose={() => setOpen(false)}>
+      <Modal title={t('formTitle', { anio })} open={open} onClose={() => {
+        cerrar();
+        reset();
+      }}>
         <ActionMessageBanner state={state} />
-        <form action={formAction} className="space-y-5">
+        <form onSubmit={onSubmit} className="space-y-5">
           <input type="hidden" name="id_ciclo" value={idCiclo} />
 
           <FormField label={t('docente')} required error={state.errors?.dui_docente?.[0]}>
@@ -75,7 +83,7 @@ export function FormCarga({ idCiclo, anio, docentes, materias, secciones }: Prop
 
           <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
             <button type="submit" disabled={pending} className={submitButtonClass}>
-              {pending ? t('guardando') : t('asignar')}
+              {pending ? tCommon('guardando') : t('asignar')}
             </button>
           </div>
         </form>

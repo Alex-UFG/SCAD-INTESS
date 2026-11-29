@@ -1,15 +1,16 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { crearMateria, editarMateria, type Materia } from '@/app/actions/materias';
-import type { Especialidad } from '@/app/actions/docentes';
-import type { ActionState } from '@/types/actions';
+import type { EspecialidadOpcion } from '@/types/academico';
+import { useFormAction } from '@/hooks/use-form-action';
+import { buttonClass } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { FormField, ActionMessageBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
 
 interface Props {
-  especialidades: Especialidad[];
+  especialidades: EspecialidadOpcion[];
   /**Con materia: modo edicion (el codigo no cambia) */
   materia?: Materia;
   /**Texto del boton que abre el modal */
@@ -19,22 +20,30 @@ interface Props {
 
 export function FormMateria({ especialidades, materia, trigger, triggerClassName }: Props) {
   const t = useTranslations('materias');
+
+  const tCommon = useTranslations('common');
   const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState(materia ? editarMateria : crearMateria, {} as ActionState);
+  const cerrar = () => {
+    setOpen(false);
+  };
+  const { state, pending, onSubmit, reset } = useFormAction(materia ? editarMateria : crearMateria, { onSuccess: cerrar });
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={triggerClassName ?? 'bg-intess hover:bg-intess/85 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors'}
+        className={triggerClassName ?? buttonClass.primary}
       >
         {trigger}
       </button>
 
-      <Modal title={materia ? t('editarTitle') : t('formTitle')} open={open} onClose={() => setOpen(false)}>
+      <Modal title={materia ? t('editarTitle') : t('formTitle')} open={open} onClose={() => {
+        cerrar();
+        reset();
+      }}>
         <ActionMessageBanner state={state} />
-        <form action={formAction} className="space-y-5">
+        <form onSubmit={onSubmit} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <FormField label={t('codigo')} required error={state.errors?.cod_materia?.[0]}>
               <input
@@ -75,7 +84,7 @@ export function FormMateria({ especialidades, materia, trigger, triggerClassName
           {materia && materia.cargas > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">{t('conCargasAviso', { cargas: materia.cargas })}</p>}
           <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
             <button type="submit" disabled={pending} className={submitButtonClass}>
-              {pending ? t('guardando') : materia ? t('guardarCambios') : t('crear')}
+              {pending ? tCommon('guardando') : materia ? tCommon('guardarCambios') : t('crear')}
             </button>
           </div>
         </form>

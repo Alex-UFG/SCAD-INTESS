@@ -1,48 +1,37 @@
 'use client';
 
-import { startTransition, useActionState, useEffect, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { guardarPaseLista, type PaseLista } from '@/app/actions/asistencia';
 import { ESTADOS_ASISTENCIA, type EstadoAsistencia } from '@/lib/asistencia';
-import type { ActionState } from '@/types/actions';
-import { useToast } from '@/components/ui/toast';
+import { useFormAction } from '@/hooks/use-form-action';
+import { buttonClass } from '@/components/ui/button';
 import { inputClass, submitButtonClass } from '@/components/ui/form-field';
 
 export function Lista({ paseLista }: { paseLista: PaseLista }) {
   const t = useTranslations('paseLista');
-  const toast = useToast();
+
+  const tCommon = useTranslations('common');
   const { carga, fecha, filas } = paseLista;
   const [estados, setEstados] = useState<Record<number, EstadoAsistencia | null>>(
     () => Object.fromEntries(filas.map((f) => [f.nie, f.estado]))
   );
-  const [state, formAction, pending] = useActionState(guardarPaseLista, {} as ActionState);
-
-  useEffect(() => {
-    if (!state.message) return;
-    if (state.success) toast.success(state.message);
-    else toast.error(state.message);
-  }, [state, toast]);
-
-  // Envio manual: con <form action> React reinicia el formulario tras guardar y los radios quedan en blanco
-  const enviar = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const datos = new FormData(e.currentTarget);
-    startTransition(() => formAction(datos));
-  };
+  // Envio manual (useFormAction): con <form action> React reinicia el formulario y los radios quedan en blanco
+  const { pending, onSubmit } = useFormAction(guardarPaseLista, { toastErrors: true });
 
   if (filas.length === 0) {
     return <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{t('sinEstudiantes')}</p>;
   }
 
   return (
-    <form onSubmit={enviar} className="mt-4 space-y-4">
+    <form onSubmit={onSubmit} className="mt-4 space-y-4">
       <input type="hidden" name="id_carga" value={carga.id_carga} />
       <input type="hidden" name="fecha" value={fecha} />
 
       <button
         type="button"
         onClick={() => setEstados(Object.fromEntries(filas.map((f) => [f.nie, 'Presente'])))}
-        className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+        className={buttonClass.neutral}
       >
         {t('marcarTodos')}
       </button>
@@ -83,7 +72,7 @@ export function Lista({ paseLista }: { paseLista: PaseLista }) {
 
       <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
         <button type="submit" disabled={pending} className={submitButtonClass}>
-          {pending ? t('guardando') : t('guardar')}
+          {pending ? tCommon('guardando') : t('guardar')}
         </button>
       </div>
     </form>

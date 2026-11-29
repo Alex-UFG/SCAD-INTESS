@@ -30,3 +30,14 @@ export function fechaIso(d: Date | string): string {
 export function formatFecha(fecha: Date | string, locale: string): string {
   return new Date(fecha).toLocaleDateString(locale, { timeZone: 'UTC' });
 }
+
+/**
+ * Formatea en el locale activo una fecha-hora que SQL entrega como texto
+ * ('YYYY-MM-DD HH:mm', hora de El Salvador). Se interpreta y se formatea en
+ * UTC para conservar la hora de pared tal como esta guardada.
+ */
+export function formatFechaHora(valor: string, locale: string): string {
+  const fecha = new Date(`${valor.replace(' ', 'T')}Z`);
+  if (Number.isNaN(fecha.getTime())) return valor;
+  return fecha.toLocaleString(locale, { timeZone: 'UTC', dateStyle: 'short', timeStyle: 'short' });
+}

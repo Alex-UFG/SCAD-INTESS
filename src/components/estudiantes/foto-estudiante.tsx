@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { actualizarFotoEstudiante } from '@/app/actions/estudiantes';
 import { useToast } from '@/components/ui/toast';
+import { ConfirmModal } from '@/components/ui/confirm-modal';
+import { buttonClass } from '@/components/ui/button';
 
 interface Props {
   nie: number;
@@ -22,6 +24,7 @@ export function FotoEstudiante({ nie, fotoUrl, nombre, puedeEditar }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
   const [preview, setPreview] = useState<string | null>(null);
+  const [confirmarQuitar, setConfirmarQuitar] = useState(false);
 
   const enviar = (fd: FormData) => {
     start(async () => {
@@ -32,7 +35,7 @@ export function FotoEstudiante({ nie, fotoUrl, nombre, puedeEditar }: Props) {
         router.refresh();
       } else {
         setPreview(null);
-        toast.error(t(`errors.${r.error}`));
+        toast.error(r.message);
       }
     });
   };
@@ -59,18 +62,31 @@ export function FotoEstudiante({ nie, fotoUrl, nombre, puedeEditar }: Props) {
           </div>
         )}
       </div>
+      <ConfirmModal
+        open={confirmarQuitar}
+        title={t('fotoQuitar')}
+        message={t('confirmarQuitarFoto', { nombre })}
+        confirmLabel={t('fotoQuitar')}
+        danger
+        onConfirm={() => {
+          const fd = new FormData();
+          fd.set('quitar', '1');
+          enviar(fd);
+        }}
+        onClose={() => setConfirmarQuitar(false)}
+      />
       {puedeEditar && (
         <div className="flex gap-3 text-xs">
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-          <button type="button" disabled={pending} onClick={() => input.current?.click()} className="font-medium text-intess hover:underline disabled:opacity-50 dark:text-intess-accent">
+          <button type="button" disabled={pending} onClick={() => input.current?.click()} className="text-xs font-medium text-intess hover:underline disabled:opacity-50 dark:text-intess-accent">
             {pending ? t('fotoSubiendo') : fotoUrl ? t('fotoCambiar') : t('fotoSubir')}
           </button>
           {fotoUrl && (
             <button
               type="button"
               disabled={pending}
-              onClick={() => { const fd = new FormData(); fd.set('quitar', '1'); enviar(fd); }}
-              className="font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+              onClick={() => setConfirmarQuitar(true)}
+              className={buttonClass.linkDanger}
             >
               {t('fotoQuitar')}
             </button>

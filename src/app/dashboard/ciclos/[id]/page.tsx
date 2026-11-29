@@ -25,15 +25,15 @@ export default async function DetalleCicloPage({ params }: { params: Promise<{ i
   const editable = Boolean(sesionEditor) && ciclo.estado !== 'Cerrado';
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <Link href="/dashboard/ciclos" className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {tCommon('back')}</Link>
-        <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">
+        <Link href="/dashboard/ciclos" className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {tCommon('volver')}</Link>
+        <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">
           {t('cicloTitulo', { anio: ciclo.anio })} <Badge tono={TONO_CICLO[ciclo.estado]}>{t(`estados.${ciclo.estado}`)}</Badge>
         </h1>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 shadow rounded-lg border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+      <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-2 dark:border-slate-800">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">{t('datosTitulo')}</h2>
           {sesionEditor && (
@@ -70,7 +70,7 @@ export default async function DetalleCicloPage({ params }: { params: Promise<{ i
         )}
       </div>
 
-      <div className="bg-white dark:bg-slate-900 shadow rounded-lg border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+      <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6 space-y-4">
         <div className="border-b pb-2 dark:border-slate-800">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">{t('periodosTitulo')}</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">{t('periodosTexto')}</p>

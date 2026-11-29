@@ -26,7 +26,7 @@ interface Toast extends Required<ToastInput> {
 interface ToastContextValue {
   toast: (input: ToastInput) => void;
   success: (message: string) => void;
-  error: (message: string) => void;
+  error: (message?: string) => void;
   info: (message: string) => void;
 }
 
@@ -62,10 +62,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     () => ({
       toast,
       success: (message) => toast({ type: 'success', message }),
-      error: (message) => toast({ type: 'error', message, duration: 6000 }),
+      error: (message) => toast({ type: 'error', message: message ?? t('error'), duration: 6000 }),
       info: (message) => toast({ type: 'info', message }),
     }),
-    [toast]
+    [toast, t]
   );
 
   return (
@@ -85,7 +85,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => dismiss(item.id)}
-              aria-label={t('close')}
+              aria-label={t('cerrar')}
               className="shrink-0 opacity-60 transition-opacity hover:opacity-100"
             >
               ✕

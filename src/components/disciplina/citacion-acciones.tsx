@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { cambiarEstadoCitacion } from '@/app/actions/citaciones';
 import { TRANSICIONES_CITACION, type EstadoCitacion } from '@/lib/disciplina';
 import { ActionButton } from '@/components/ui/action-button';
+import { buttonClass } from '@/components/ui/button';
 
 interface Props {
   idCitacion: number;
@@ -16,7 +17,7 @@ export function CitacionAcciones({ idCitacion, estado, puedeGestionar }: Props) 
   const t = useTranslations('citaciones');
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Link href={`/dashboard/citaciones/${idCitacion}`} className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800">
+      <Link href={`/dashboard/citaciones/${idCitacion}`} className={buttonClass.pillNeutral}>
         {t('imprimir')}
       </Link>
       {puedeGestionar &&

@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket } from 'mysql2';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
 import { requireSession, exigirSesion } from '@/lib/session';
@@ -12,11 +13,7 @@ import { fechaIso } from '@/lib/format';
 import { DUI_REGEX, TELEFONO_REGEX, FECHA_ISO_REGEX } from '@/lib/validations/shared';
 import type { ActionState } from '@/types/actions';
 import { ESTADOS_DOCENTE, type EstadoDocente } from '@/lib/constantes';
-
-export interface Especialidad {
-  id_especialidad: number;
-  nombre: string;
-}
+import type { EspecialidadOpcion } from '@/types/academico';
 
 export interface Docente {
   dui_docente: string;
@@ -43,12 +40,12 @@ function mapDocente<T extends RowDataPacket>(r: T) {
   return { ...r, fecha_ingreso: fechaIso(r.fecha_ingreso), cargas: Number(r.cargas ?? 0) };
 }
 
-export async function getEspecialidadesActivas(): Promise<Especialidad[]> {
+export async function getEspecialidadesActivas(): Promise<EspecialidadOpcion[]> {
   await exigirSesion();
   const [rows] = await db.query<RowDataPacket[]>(
     'SELECT id_especialidad, nombre FROM especialidad WHERE activa = TRUE ORDER BY nombre ASC'
   );
-  return rows as Especialidad[];
+  return rows as EspecialidadOpcion[];
 }
 
 const SELECT_DOCENTE = `
@@ -126,7 +123,7 @@ export async function completarPerfilDocente(
 
   const session = await requireSession();
   if (!session) {
-    return { success: false, message: t('errors.noAutorizado') };
+    return { success: false, message: await errorComun('noAutorizado') };
   }
   if (session.user.rol !== ROL_DOCENTE) {
     return { success: false, message: t('errors.soloDocentes') };
@@ -139,7 +136,7 @@ export async function completarPerfilDocente(
     return {
       success: false,
       errors: validation.error.flatten().fieldErrors,
-      message: t('errors.revisarCampos'),
+      message: await errorComun('revisarCampos'),
     };
   }
 
@@ -183,8 +180,8 @@ export async function completarPerfilDocente(
     if (isDuplicateEntry(error)) {
       return { success: false, message: t('errors.duplicado') };
     }
-    console.error('Error creating docente:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    console.error('Error creando docente:', error);
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -197,11 +194,11 @@ export async function completarPerfilDocente(
 export async function editarPerfilDocente(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const t = await getTranslations('docentes');
   const session = await requireSession();
-  if (!session) return { success: false, message: t('errors.noAutorizado') };
+  if (!session) return { success: false, message: await errorComun('noAutorizado') };
 
   const validation = buildDocenteSchema((key) => t(`errors.${key}`)).safeParse(leer(formData));
   if (!validation.success) {
-    return { success: false, errors: validation.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: validation.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const data = validation.data;
   const idUsuario = Number(session.user.id);
@@ -238,14 +235,14 @@ export async function editarPerfilDocente(_prev: ActionState, formData: FormData
   } catch (error) {
     await connection.rollback();
     console.error('Error editando docente:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
 }
 
 /**Activo / Inactivo / Licencia. Un docente no Activo no recibe cargas nuevas */
-export async function setEstadoDocente(_prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function cambiarEstadoDocente(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const t = await getTranslations('docentes');
   const session = await requirePermiso('usuarios.editar');
   if (!session) {
@@ -253,7 +250,7 @@ export async function setEstadoDocente(_prev: ActionState, formData: FormData): 
   }
   const parsed = z.object({ dui_docente: z.string().regex(DUI_REGEX), estado: z.enum(ESTADOS_DOCENTE) })
     .safeParse({ dui_docente: formData.get('dui_docente'), estado: formData.get('estado') });
-  if (!parsed.success) return { success: false, message: t('errors.revisarCampos') };
+  if (!parsed.success) return { success: false, message: await errorComun('revisarCampos') };
 
   const connection = await getTransaction();
   try {
@@ -275,7 +272,7 @@ export async function setEstadoDocente(_prev: ActionState, formData: FormData): 
   } catch (error) {
     await connection.rollback();
     console.error('Error cambiando estado de docente:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }

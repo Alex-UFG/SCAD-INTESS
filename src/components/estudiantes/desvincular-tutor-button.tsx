@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { desvincularEstudianteTutor } from '@/app/actions/tutores';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { useToast } from '@/components/ui/toast';
+import { buttonClass } from '@/components/ui/button';
 
 export function DesvincularTutorButton({ nie, duiTutor, nombre }: { nie: number; duiTutor: string; nombre: string }) {
   const t = useTranslations('tutores');
@@ -16,7 +17,7 @@ export function DesvincularTutorButton({ nie, duiTutor, nombre }: { nie: number;
   const confirmar = async () => {
     const r = await desvincularEstudianteTutor({ nie, dui_tutor: duiTutor });
     if (!r.success) {
-      toast.error(t(`errors.${r.error}`));
+      toast.error(r.message);
       return false;
     }
     toast.success(r.sinTutor ? t('desvinculadoSinTutor') : t('desvinculado'));
@@ -25,7 +26,7 @@ export function DesvincularTutorButton({ nie, duiTutor, nombre }: { nie: number;
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-red-600 hover:underline dark:text-red-400">
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass.linkDanger}>
         {t('desvincular')}
       </button>
       <ConfirmModal

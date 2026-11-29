@@ -1,11 +1,11 @@
 'use client';
 
-import { startTransition, useActionState, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { guardarNotas, type FilaNota, type PlanillaNotas } from '@/app/actions/notas';
 import { CAMPOS_NOTA, NOTA_MAXIMA, enRiesgo, promedioNota, redondear2, type CampoNota, type Notas } from '@/lib/notas';
-import type { ActionState } from '@/types/actions';
-import { useToast } from '@/components/ui/toast';
+import { useFormAction } from '@/hooks/use-form-action';
+import { Alert } from '@/components/ui/alert';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
 import { inputClass, submitButtonClass } from '@/components/ui/form-field';
@@ -21,18 +21,13 @@ const searchText = (f: FilaNota) => `${f.nie} ${f.nombre}`;
 
 export function Planilla({ planilla }: { planilla: PlanillaNotas }) {
   const t = useTranslations('notas');
-  const toast = useToast();
+
+  const tCommon = useTranslations('common');
   const { carga, periodo, filas, editable, autorizacionEspecial, motivo } = planilla;
   const [captura, setCaptura] = useState<Record<number, Captura>>(() =>
     Object.fromEntries(filas.map((f) => [f.nie, { act1: aTexto(f.act1), act2: aTexto(f.act2), examen: aTexto(f.examen) }]))
   );
-  const [state, formAction, pending] = useActionState(guardarNotas, {} as ActionState);
-
-  useEffect(() => {
-    if (!state.message) return;
-    if (state.success) toast.success(state.message);
-    else toast.error(state.message);
-  }, [state, toast]);
+  const { pending, run } = useFormAction(guardarNotas, { toastErrors: true });
 
   const notas = (f: FilaNota) => leer(captura[f.nie]);
   // Tras guardar, la pagina llega con las notas nuevas y la fila deja de contar como modificada
@@ -66,7 +61,7 @@ export function Planilla({ planilla }: { planilla: PlanillaNotas }) {
     for (const f of modificadas) {
       for (const c of CAMPOS_NOTA) datos.set(`${c}[${f.nie}]`, captura[f.nie][c]);
     }
-    startTransition(() => formAction(datos));
+    run(datos);
   };
 
   const columns: Column<FilaNota>[] = [
@@ -124,12 +119,11 @@ export function Planilla({ planilla }: { planilla: PlanillaNotas }) {
       </div>
 
       {(motivo || autorizacionEspecial) && (
-        <p className="rounded-md border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800 dark:border-yellow-800/30 dark:bg-yellow-900/20 dark:text-yellow-400">
-          {t(`avisos.${motivo ?? 'especial'}`)}
-        </p>
+        <Alert tono="warning">{t(`avisos.${motivo ?? 'especial'}`)}
+        </Alert>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white pt-4 dark:border-slate-700 dark:bg-slate-900">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white pt-4 dark:border-slate-800 dark:bg-slate-900">
         <DataTable
           columns={columns}
           rows={filas}
@@ -140,7 +134,7 @@ export function Planilla({ planilla }: { planilla: PlanillaNotas }) {
           toolbar={
             editable && (
               <button type="button" onClick={guardar} disabled={pending || modificadas.length === 0} className={submitButtonClass}>
-                {pending ? t('guardando') : t('guardar')}
+                {pending ? tCommon('guardando') : t('guardar')}
               </button>
             )
           }

@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
-import { signOutAction } from "@/app/actions/auth";
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { signOutAction } from '@/app/actions/auth';
 
 interface UserMenuProps {
   name: string | null;
@@ -11,14 +11,14 @@ interface UserMenuProps {
 }
 
 function initialsOf(name: string | null, email: string | null): string {
-  const source = name?.trim() || email || "?";
+  const source = name?.trim() || email || '?';
   const words = source.split(/\s+/).filter(Boolean);
   if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
   return source.slice(0, 2).toUpperCase();
 }
 
 export function UserMenu({ name, email }: UserMenuProps) {
-  const t = useTranslations("ui");
+  const t = useTranslations('ui');
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -34,14 +34,14 @@ export function UserMenu({ name, email }: UserMenuProps) {
       }
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === 'Escape') setOpen(false);
     }
 
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
 
@@ -52,7 +52,7 @@ export function UserMenu({ name, email }: UserMenuProps) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={t("account")}
+        aria-label={t('cuenta')}
         className="flex h-9 w-9 items-center justify-center rounded-full bg-intess text-xs font-bold text-white transition-colors hover:bg-intess/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-intess focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
       >
         {initialsOf(name, email)}
@@ -92,7 +92,7 @@ export function UserMenu({ name, email }: UserMenuProps) {
                 <circle cx="12" cy="8" r="3.5" />
                 <path d="M5 20c.9-3.5 3.7-5.5 7-5.5s6.1 2 7 5.5" />
               </svg>
-              {t("account")}
+              {t('cuenta')}
             </Link>
             <form action={signOutAction}>
               <button
@@ -112,7 +112,7 @@ export function UserMenu({ name, email }: UserMenuProps) {
                 >
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
                 </svg>
-                {t("signOut")}
+                {t('cerrarSesion')}
               </button>
             </form>
         </div>

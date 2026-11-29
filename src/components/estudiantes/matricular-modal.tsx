@@ -9,6 +9,8 @@ import { matricularEstudiante } from '@/app/actions/matriculas';
 import { CicloEscolar, SeccionConEspecialidad } from '@/types/academico';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { useToast } from '@/components/ui/toast';
+import { buttonClass } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { FormField, ServerErrorBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
 
@@ -24,6 +26,7 @@ export function MatricularModal({ nie, ciclos, secciones }: MatricularModalProps
   const t = useTranslations('matriculas');
   const tCommon = useTranslations('common');
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -51,10 +54,11 @@ export function MatricularModal({ nie, ciclos, secciones }: MatricularModalProps
     const result = await matricularEstudiante(data);
 
     if (result.success) {
+      toast.success(t('matriculada'));
       cerrar();
       router.refresh();
     } else {
-      setServerError(t(`errors.${result.error ?? 'checkFields'}`));
+      setServerError(result.message ?? tCommon('errors.revisarCampos'));
     }
   };
 
@@ -63,7 +67,7 @@ export function MatricularModal({ nie, ciclos, secciones }: MatricularModalProps
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-sm text-intess hover:text-intess-dark font-medium"
+        className={buttonClass.link}
       >
         {t('matricularBoton')}
       </button>
@@ -113,7 +117,7 @@ export function MatricularModal({ nie, ciclos, secciones }: MatricularModalProps
 
             <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
               <button type="submit" disabled={isSubmitting} className={submitButtonClass}>
-                {isSubmitting ? tCommon('saving') : t('matricular')}
+                {isSubmitting ? tCommon('guardando') : t('matricular')}
               </button>
             </div>
           </form>

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket } from 'mysql2';
 import { db } from '@/lib/db';
 import { requireSession, exigirSesion } from '@/lib/session';
@@ -47,7 +48,7 @@ export async function contarNoLeidas(): Promise<number> {
 export async function marcarLeida(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const t = await getTranslations('notificaciones');
   const session = await requireSession();
-  if (!session) return { success: false, message: t('errors.noAutorizado') };
+  if (!session) return { success: false, message: await errorComun('noAutorizado') };
 
   const id = Number(formData.get('id_notificacion'));
   if (!Number.isInteger(id) || id <= 0) return { success: false, message: t('errors.notificacionInvalida') };
@@ -56,22 +57,21 @@ export async function marcarLeida(_prev: ActionState, formData: FormData): Promi
     await db.execute('UPDATE notificacion SET leida = TRUE WHERE id_notificacion = ? AND id_usuario = ?', [id, Number(session.user.id)]);
   } catch (error) {
     console.error('Error marcando notificacion como leida:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   }
   revalidatePath('/', 'layout'); // refresca tambien el contador del encabezado
   return { success: true };
 }
 
 export async function marcarTodasLeidas(): Promise<ActionState> {
-  const t = await getTranslations('notificaciones');
   const session = await requireSession();
-  if (!session) return { success: false, message: t('errors.noAutorizado') };
+  if (!session) return { success: false, message: await errorComun('noAutorizado') };
 
   try {
     await db.execute('UPDATE notificacion SET leida = TRUE WHERE id_usuario = ? AND leida = FALSE', [Number(session.user.id)]);
   } catch (error) {
     console.error('Error marcando notificaciones como leidas:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   }
   revalidatePath('/', 'layout'); // refresca tambien el contador del encabezado
   return { success: true };

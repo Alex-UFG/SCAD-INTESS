@@ -1,8 +1,10 @@
 'use server';
 
 import { z } from 'zod';
+import { ESPECIALIDAD_GENERAL } from '@/lib/constantes';
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
 import { exigirSesion } from '@/lib/session';
@@ -12,8 +14,6 @@ import { createCargaSchema } from '@/lib/validations/carga';
 import type { ActionState } from '@/types/actions';
 
 /**Especialidad transversal: sus materias se dictan en secciones de cualquier especialidad */
-const ESPECIALIDAD_GENERAL = 1;
-
 export interface CargaRow {
   id_carga: number;
   dui_docente: string;
@@ -90,7 +90,7 @@ export async function asignarCarga(_prev: ActionState, formData: FormData): Prom
     id_ciclo: formData.get('id_ciclo'),
   });
   if (!parsed.success) {
-    return { success: false, errors: parsed.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: parsed.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const d = parsed.data;
   const connection = await getTransaction();
@@ -141,7 +141,7 @@ export async function asignarCarga(_prev: ActionState, formData: FormData): Prom
     await connection.rollback();
     if (isDuplicateEntry(error)) return { success: false, message: t('errors.duplicada') };
     console.error('Error asignando carga:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -154,7 +154,7 @@ export async function quitarCarga(_prev: ActionState, formData: FormData): Promi
   if (!session) return { success: false, message: t('errors.sinPermiso') };
 
   const id = z.coerce.number().int().positive().safeParse(formData.get('id_carga'));
-  if (!id.success) return { success: false, message: t('errors.revisarCampos') };
+  if (!id.success) return { success: false, message: await errorComun('revisarCampos') };
 
   const connection = await getTransaction();
   try {
@@ -188,7 +188,7 @@ export async function quitarCarga(_prev: ActionState, formData: FormData): Promi
   } catch (error) {
     await connection.rollback();
     console.error('Error quitando carga:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }

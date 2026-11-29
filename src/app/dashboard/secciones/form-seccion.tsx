@@ -1,15 +1,17 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { crearSeccion, editarSeccion, type CicloEscolar, type SeccionDetalle } from '@/app/actions/secciones';
-import type { Especialidad, DocenteRow } from '@/app/actions/docentes';
-import type { ActionState } from '@/types/actions';
+import { crearSeccion, editarSeccion, type SeccionDetalle } from '@/app/actions/secciones';
+import type { CicloEscolar, EspecialidadOpcion } from '@/types/academico';
+import type { DocenteRow } from '@/app/actions/docentes';
+import { useFormAction } from '@/hooks/use-form-action';
+import { buttonClass } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { FormField, ActionMessageBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
 
 interface Props {
-  especialidades: Especialidad[];
+  especialidades: EspecialidadOpcion[];
   ciclos: CicloEscolar[];
   docentes: DocenteRow[];
   /**Con seccion: modo edicion */
@@ -20,8 +22,13 @@ interface Props {
 
 export function FormSeccion({ especialidades, ciclos, docentes, seccion, trigger, triggerClassName }: Props) {
   const t = useTranslations('secciones');
+
+  const tCommon = useTranslations('common');
   const [open, setOpen] = useState(false);
-  const [state, formAction, isPending] = useActionState(seccion ? editarSeccion : crearSeccion, {} as ActionState);
+  const cerrar = () => {
+    setOpen(false);
+  };
+  const { state, pending: isPending, onSubmit, reset } = useFormAction(seccion ? editarSeccion : crearSeccion, { onSuccess: cerrar });
   const conMatriculas = (seccion?.vigentes ?? 0) > 0;
 
   return (
@@ -29,15 +36,18 @@ export function FormSeccion({ especialidades, ciclos, docentes, seccion, trigger
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={triggerClassName ?? 'bg-intess hover:bg-intess/85 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors'}
+        className={triggerClassName ?? buttonClass.primary}
       >
         {trigger}
       </button>
 
-      <Modal title={seccion ? t('editarTitle') : t('formTitle')} open={open} onClose={() => setOpen(false)}>
+      <Modal title={seccion ? t('editarTitle') : t('formTitle')} open={open} onClose={() => {
+        cerrar();
+        reset();
+      }}>
         <ActionMessageBanner state={state} />
 
-        <form action={formAction} className="space-y-6">
+        <form onSubmit={onSubmit} className="space-y-6">
           {seccion && (
             <>
               <input type="hidden" name="id_seccion" value={seccion.id_seccion} />
@@ -50,7 +60,7 @@ export function FormSeccion({ especialidades, ciclos, docentes, seccion, trigger
                 <input type="text" value={seccion.ciclo_anio} readOnly className={`${inputClass} opacity-60 cursor-not-allowed`} />
               </FormField>
             ) : (
-              <FormField label={t('ciclo')} error={state.errors?.id_ciclo?.[0]}>
+              <FormField label={t('ciclo')} required error={state.errors?.id_ciclo?.[0]}>
                 <select name="id_ciclo" required defaultValue="" className={inputClass}>
                   <option value="" disabled>{t('seleccioneCiclo')}</option>
                   {ciclos.map((ciclo) => (
@@ -60,7 +70,7 @@ export function FormSeccion({ especialidades, ciclos, docentes, seccion, trigger
               </FormField>
             )}
 
-            <FormField label={t('especialidad')} error={state.errors?.id_especialidad?.[0]}>
+            <FormField label={t('especialidad')} required error={state.errors?.id_especialidad?.[0]}>
               <select name="id_especialidad" required defaultValue={seccion?.id_especialidad ?? ''} disabled={conMatriculas} className={`${inputClass} disabled:opacity-60`}>
                 <option value="" disabled>{t('seleccioneEspecialidad')}</option>
                 {especialidades.map((esp) => (
@@ -70,7 +80,7 @@ export function FormSeccion({ especialidades, ciclos, docentes, seccion, trigger
               {conMatriculas && <input type="hidden" name="id_especialidad" value={seccion!.id_especialidad} />}
             </FormField>
 
-            <FormField label={t('grado')} error={state.errors?.grado?.[0]}>
+            <FormField label={t('grado')} required error={state.errors?.grado?.[0]}>
               <select name="grado" required defaultValue={seccion?.grado ?? 1} disabled={conMatriculas} className={`${inputClass} disabled:opacity-60`}>
                 <option value="1">1°</option>
                 <option value="2">2°</option>
@@ -79,7 +89,7 @@ export function FormSeccion({ especialidades, ciclos, docentes, seccion, trigger
               {conMatriculas && <input type="hidden" name="grado" value={seccion!.grado} />}
             </FormField>
 
-            <FormField label={t('nombre')} error={state.errors?.nombre?.[0]}>
+            <FormField label={t('nombre')} required error={state.errors?.nombre?.[0]}>
               <input type="text" name="nombre" placeholder="A" maxLength={10} required defaultValue={seccion?.nombre} readOnly={conMatriculas} className={`${inputClass} uppercase ${conMatriculas ? 'opacity-60 cursor-not-allowed' : ''}`} />
             </FormField>
 
@@ -102,7 +112,7 @@ export function FormSeccion({ especialidades, ciclos, docentes, seccion, trigger
 
           <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
             <button type="submit" disabled={isPending} className={submitButtonClass}>
-              {isPending ? t('guardando') : seccion ? t('guardarCambios') : t('guardar')}
+              {isPending ? tCommon('guardando') : seccion ? tCommon('guardarCambios') : t('guardar')}
             </button>
           </div>
         </form>

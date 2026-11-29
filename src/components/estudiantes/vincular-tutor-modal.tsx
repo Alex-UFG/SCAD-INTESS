@@ -6,15 +6,15 @@ import { useTranslations } from 'next-intl';
 import { z } from 'zod';
 import { createEstudianteTutorSchema, estudianteTutorSchema, EstudianteTutorFormData } from '@/lib/validations/tutor';
 import { vincularEstudianteTutor } from '@/app/actions/tutores';
-import { Tutor, Parentesco } from '@/types/persona';
+import { PARENTESCOS, type Tutor } from '@/types/persona';
 import { nombreCompleto } from '@/lib/format';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { useToast } from '@/components/ui/toast';
+import { buttonClass } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { FormField, ServerErrorBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
 import Link from 'next/link';
-
-const PARENTESCOS: Parentesco[] = ['Padre', 'Madre', 'Abuelo', 'Abuela', 'Tio', 'Tia', 'Hermano', 'Hermana', 'Encargado'];
 
 type VincularTutorInput = z.input<typeof estudianteTutorSchema>;
 
@@ -27,6 +27,7 @@ export function VincularTutorModal({ nie, tutores }: VincularTutorModalProps) {
   const t = useTranslations('tutores');
   const tCommon = useTranslations('common');
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -48,10 +49,11 @@ export function VincularTutorModal({ nie, tutores }: VincularTutorModalProps) {
     const result = await vincularEstudianteTutor(data);
 
     if (result.success) {
+      toast.success(t('vinculado'));
       cerrar();
       router.refresh();
     } else {
-      setServerError(t(`errors.${result.error ?? 'checkFields'}`));
+      setServerError(result.message ?? tCommon('errors.revisarCampos'));
     }
   };
 
@@ -60,7 +62,7 @@ export function VincularTutorModal({ nie, tutores }: VincularTutorModalProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-sm text-intess hover:text-intess-dark font-medium"
+        className={buttonClass.link}
       >
         {t('vincularBoton')}
       </button>
@@ -71,7 +73,7 @@ export function VincularTutorModal({ nie, tutores }: VincularTutorModalProps) {
         {tutores.length === 0 ? (
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {t('sinTutores')}{' '}
-            <Link href="/dashboard/tutores/nuevo" className="text-intess hover:text-intess-dark dark:text-intess-accent dark:hover:text-intess-accent font-medium hover:underline">
+            <Link href="/dashboard/tutores/nuevo" className={buttonClass.link}>
               {t('registrarUno')}
             </Link>
           </p>
@@ -106,7 +108,7 @@ export function VincularTutorModal({ nie, tutores }: VincularTutorModalProps) {
 
             <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
               <button type="submit" disabled={isSubmitting} className={submitButtonClass}>
-                {isSubmitting ? tCommon('saving') : t('vincularGuardar')}
+                {isSubmitting ? tCommon('guardando') : t('vincularGuardar')}
               </button>
             </div>
           </form>

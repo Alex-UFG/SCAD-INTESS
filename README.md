@@ -12,8 +12,8 @@ Proyecto de cátedra — Universidad Francisco Gavidia, Equipo N°
 | Base de datos | MySQL 8.0+ |
 | Acceso a datos | mysql2 (SQL directo, sin ORM ni migraciones) |
 | Autenticación | Auth.js (NextAuth) + bcrypt, RBAC contra tablas `rol`/`permiso` |
-| Validación | Zod + react-hook-form |
-| UI | Tailwind CSS + shadcn/ui |
+| Validación | Zod (cliente y servidor); react-hook-form en los formularios de expediente |
+| UI | Tailwind CSS + kit propio en `src/components/ui` |
 | PDFs | @react-pdf/renderer |
 
 ## Requisitos previos
@@ -106,10 +106,11 @@ Reglas:
 ├── database/          # Scripts SQL versionados (schema + seeds)
 ├── src/
 │   ├── app/           # Rutas, layouts y API (App Router)
-│   ├── components/    # Componentes UI compartidos
+│   ├── components/    # Componentes UI compartidos (ui/: botones, alertas, tablas, modales)
+│   ├── hooks/         # useFormAction: envío de formularios a server actions
 │   ├── lib/           # db.ts (pool mysql2), auth, validaciones Zod
 │   └── types/         # Interfaces TypeScript por tabla
-└── PROYECTO.md        # Documentación de arquitectura y decisiones
+└── messages/          # Textos es/en (next-intl)
 ```
 
 ## Módulos

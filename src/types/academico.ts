@@ -1,4 +1,5 @@
-export type EstadoMatricula = 'Vigente' | 'Retirado' | 'Trasladado';
+export const ESTADOS_MATRICULA = ['Vigente', 'Retirado', 'Trasladado'] as const;
+export type EstadoMatricula = (typeof ESTADOS_MATRICULA)[number];
 export type EstadoCiclo = 'Planificado' | 'Activo' | 'Cerrado';
 
 export interface CicloEscolar {
@@ -14,6 +15,9 @@ export interface Especialidad {
   nombre: string;
   activa: boolean;
 }
+
+/**Lo que necesita un <select> de especialidades */
+export type EspecialidadOpcion = Pick<Especialidad, 'id_especialidad' | 'nombre'>;
 
 export interface Seccion {
   id_seccion: number;

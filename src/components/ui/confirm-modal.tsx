@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Modal } from '@/components/ui/modal';
+import { buttonClass } from '@/components/ui/button';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -54,19 +55,17 @@ export function ConfirmModal({
           type="button"
           onClick={onClose}
           disabled={pending}
-          className="rounded-full border border-slate-300 px-4 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+          className={buttonClass.neutral}
         >
-          {cancelLabel ?? t('cancel')}
+          {cancelLabel ?? t('cancelar')}
         </button>
         <button
           type="button"
           onClick={confirmar}
           disabled={pending || confirmDisabled}
-          className={`rounded-full px-4 py-1.5 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-            danger ? 'bg-reprobado hover:bg-reprobado/85' : 'bg-intess hover:bg-intess/85'
-          }`}
+          className={danger ? buttonClass.danger : buttonClass.primary}
         >
-          {pending ? t('saving') : (confirmLabel ?? t('confirm'))}
+          {pending ? t('guardando') : (confirmLabel ?? t('confirmar'))}
         </button>
       </div>
     </Modal>

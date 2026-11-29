@@ -1,20 +1,21 @@
 'use server';
 
+import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
-import { CicloEscolar, EstadoMatricula, MatriculaDetalle, SeccionConEspecialidad } from '@/types/academico';
+import { CicloEscolar, EstadoMatricula, MatriculaDetalle } from '@/types/academico';
 import { MatriculaFormData, matriculaSchema } from '@/lib/validations/matricula';
 import { exigirSesion } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { revalidatePath } from 'next/cache';
+import type { ActionState } from '@/types/actions';
 import { z } from 'zod';
 
 /**Resultado de las mutaciones de este modulo (claves de `matriculas.errors`) */
-export type ResultadoMatricula =
-  | { success: true }
-  | { success: false; error: string; errors?: Record<string, string[]> };
+export type ResultadoMatricula = ActionState;
 
 export interface MatriculaListado {
   id_matricula: number;
@@ -53,7 +54,7 @@ export async function getMatriculasPorEstudiante(nie: number): Promise<Matricula
 
     return rows as MatriculaDetalle[];
   } catch (error) {
-    console.error('Error fetching matriculas:', error);
+    console.error('Error consultando matriculas:', error);
     throw new Error('fetchError');
   }
 }
@@ -64,17 +65,6 @@ export async function getCiclosAbiertos(): Promise<CicloEscolar[]> {
     "SELECT * FROM ciclo_escolar WHERE estado <> 'Cerrado' ORDER BY anio DESC"
   );
   return rows as CicloEscolar[];
-}
-
-export async function getSecciones(): Promise<SeccionConEspecialidad[]> {
-  await exigirSesion();
-  const [rows] = await db.query<RowDataPacket[]>(`
-    SELECT s.*, e.nombre as especialidad_nombre
-    FROM seccion s
-    INNER JOIN especialidad e ON s.id_especialidad = e.id_especialidad
-    ORDER BY s.grado, s.nombre
-  `);
-  return rows as SeccionConEspecialidad[];
 }
 
 /**Listado general con filtros; sin filtros devuelve el ciclo Activo */
@@ -147,12 +137,13 @@ async function bloquearSeccion(connection: PoolConnection, idSeccion: number): P
 }
 
 export async function matricularEstudiante(data: MatriculaFormData): Promise<ResultadoMatricula> {
+  const t = await getTranslations('matriculas');
   const session = await requirePermiso('matricula.crear');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = matriculaSchema.safeParse(data);
   if (!parsed.success) {
-    return { success: false, error: 'checkFields', errors: parsed.error.flatten().fieldErrors };
+    return { success: false, message: await errorComun('revisarCampos'), errors: parsed.error.flatten().fieldErrors };
   }
 
   const id_usuario = Number(session.user.id);
@@ -164,20 +155,20 @@ export async function matricularEstudiante(data: MatriculaFormData): Promise<Res
     const seccion = await bloquearSeccion(connection, id_seccion);
     if (!seccion) {
       await connection.rollback();
-      return { success: false, error: 'seccionNoExiste' };
+      return { success: false, message: t('errors.seccionNoExiste') };
     }
     // El cliente filtra secciones por ciclo, pero el servidor no confia en eso
     if (seccion.id_ciclo !== id_ciclo) {
       await connection.rollback();
-      return { success: false, error: 'seccionNoPerteneceAlCiclo' };
+      return { success: false, message: t('errors.seccionNoPerteneceAlCiclo') };
     }
     if (seccion.ciclo_estado === 'Cerrado') {
       await connection.rollback();
-      return { success: false, error: 'cicloCerrado' };
+      return { success: false, message: t('errors.cicloCerrado') };
     }
     if (seccion.vigentes >= seccion.capacidad_max) {
       await connection.rollback();
-      return { success: false, error: 'capacidadMaxima' };
+      return { success: false, message: t('errors.capacidadMaxima') };
     }
 
     const [estudiante] = await connection.query<RowDataPacket[]>(
@@ -186,11 +177,11 @@ export async function matricularEstudiante(data: MatriculaFormData): Promise<Res
     );
     if (estudiante.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'estudianteNoExiste' };
+      return { success: false, message: t('errors.estudianteNoExiste') };
     }
     if (estudiante[0].estado === 'Egresado') {
       await connection.rollback();
-      return { success: false, error: 'estudianteEgresado' };
+      return { success: false, message: t('errors.estudianteEgresado') };
     }
 
     // Siempre Vigente: la unicidad por ciclo la garantiza el indice
@@ -231,10 +222,10 @@ export async function matricularEstudiante(data: MatriculaFormData): Promise<Res
   } catch (error) {
     await connection.rollback();
     if (isDuplicateEntry(error)) {
-      return { success: false, error: 'yaMatriculado' };
+      return { success: false, message: t('errors.yaMatriculado') };
     }
     console.error('Error matriculando estudiante:', error);
-    return { success: false, error: 'matricularError' };
+    return { success: false, message: t('errors.matricularError') };
   } finally {
     connection.release();
   }
@@ -252,12 +243,13 @@ const retiroSchema = z.object({
  * otra matricula Vigente, su expediente pasa a Retirado.
  */
 export async function retirarMatricula(input: unknown): Promise<ResultadoMatricula> {
+  const t = await getTranslations('matriculas');
   const session = await requirePermiso('matricula.retirar');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = retiroSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: 'checkFields', errors: parsed.error.flatten().fieldErrors };
+    return { success: false, message: await errorComun('revisarCampos'), errors: parsed.error.flatten().fieldErrors };
   }
   const { id_matricula, motivo, observaciones } = parsed.data;
   const id_usuario = Number(session.user.id);
@@ -270,12 +262,12 @@ export async function retirarMatricula(input: unknown): Promise<ResultadoMatricu
     );
     if (rows.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'matriculaNoExiste' };
+      return { success: false, message: t('errors.matriculaNoExiste') };
     }
     const anterior = rows[0];
     if (anterior.estado !== 'Vigente') {
       await connection.rollback();
-      return { success: false, error: 'matriculaNoVigente' };
+      return { success: false, message: t('errors.matriculaNoVigente') };
     }
 
     await connection.execute(
@@ -322,7 +314,7 @@ export async function retirarMatricula(input: unknown): Promise<ResultadoMatricu
   } catch (error) {
     await connection.rollback();
     console.error('Error retirando matricula:', error);
-    return { success: false, error: 'retirarError' };
+    return { success: false, message: t('errors.retirarError') };
   } finally {
     connection.release();
   }
@@ -340,12 +332,13 @@ const trasladoSchema = z.object({
  * matricula; el historial del movimiento queda en log_auditoria.
  */
 export async function trasladarMatricula(input: unknown): Promise<ResultadoMatricula> {
+  const t = await getTranslations('matriculas');
   const session = await requirePermiso('matricula.editar');
-  if (!session) return { success: false, error: 'sinPermiso' };
+  if (!session) return { success: false, message: await errorComun('sinPermiso') };
 
   const parsed = trasladoSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: 'checkFields', errors: parsed.error.flatten().fieldErrors };
+    return { success: false, message: await errorComun('revisarCampos'), errors: parsed.error.flatten().fieldErrors };
   }
   const { id_matricula, id_seccion_destino, observaciones } = parsed.data;
   const connection = await getTransaction();
@@ -357,34 +350,34 @@ export async function trasladarMatricula(input: unknown): Promise<ResultadoMatri
     );
     if (rows.length === 0) {
       await connection.rollback();
-      return { success: false, error: 'matriculaNoExiste' };
+      return { success: false, message: t('errors.matriculaNoExiste') };
     }
     const anterior = rows[0];
     if (anterior.estado !== 'Vigente') {
       await connection.rollback();
-      return { success: false, error: 'matriculaNoVigente' };
+      return { success: false, message: t('errors.matriculaNoVigente') };
     }
     if (anterior.id_seccion === id_seccion_destino) {
       await connection.rollback();
-      return { success: false, error: 'mismaSeccion' };
+      return { success: false, message: t('errors.mismaSeccion') };
     }
 
     const destino = await bloquearSeccion(connection, id_seccion_destino);
     if (!destino) {
       await connection.rollback();
-      return { success: false, error: 'seccionNoExiste' };
+      return { success: false, message: t('errors.seccionNoExiste') };
     }
     if (destino.id_ciclo !== anterior.id_ciclo) {
       await connection.rollback();
-      return { success: false, error: 'seccionNoPerteneceAlCiclo' };
+      return { success: false, message: t('errors.seccionNoPerteneceAlCiclo') };
     }
     if (destino.ciclo_estado === 'Cerrado') {
       await connection.rollback();
-      return { success: false, error: 'cicloCerrado' };
+      return { success: false, message: t('errors.cicloCerrado') };
     }
     if (destino.vigentes >= destino.capacidad_max) {
       await connection.rollback();
-      return { success: false, error: 'capacidadMaxima' };
+      return { success: false, message: t('errors.capacidadMaxima') };
     }
 
     await connection.execute(
@@ -409,7 +402,7 @@ export async function trasladarMatricula(input: unknown): Promise<ResultadoMatri
   } catch (error) {
     await connection.rollback();
     console.error('Error trasladando matricula:', error);
-    return { success: false, error: 'trasladarError' };
+    return { success: false, message: t('errors.trasladarError') };
   } finally {
     connection.release();
   }

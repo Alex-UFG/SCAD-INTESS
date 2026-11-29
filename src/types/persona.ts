@@ -1,6 +1,8 @@
 export type Genero = 'M' | 'F';
-export type EstadoEstudiante = 'Activo' | 'Inactivo' | 'Retirado' | 'Egresado';
-export type Parentesco = 'Padre' | 'Madre' | 'Abuelo' | 'Abuela' | 'Tio' | 'Tia' | 'Hermano' | 'Hermana' | 'Encargado';
+export const ESTADOS_ESTUDIANTE = ['Activo', 'Inactivo', 'Retirado', 'Egresado'] as const;
+export type EstadoEstudiante = (typeof ESTADOS_ESTUDIANTE)[number];
+export const PARENTESCOS = ['Padre', 'Madre', 'Abuelo', 'Abuela', 'Tio', 'Tia', 'Hermano', 'Hermana', 'Encargado'] as const;
+export type Parentesco = (typeof PARENTESCOS)[number];
 
 export interface Estudiante {
   nie: number;

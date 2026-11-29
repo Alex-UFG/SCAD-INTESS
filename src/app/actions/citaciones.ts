@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { errorComun } from '@/lib/mensajes';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { db, getTransaction } from '@/lib/db';
 import { requirePermiso } from '@/lib/permisos';
@@ -133,7 +134,7 @@ export async function emitirCitacion(_prev: ActionState, formData: FormData): Pr
     observaciones: texto(formData, 'observaciones'),
   });
   if (!parsed.success) {
-    return { success: false, errors: parsed.error.flatten().fieldErrors, message: t('errors.revisarCampos') };
+    return { success: false, errors: parsed.error.flatten().fieldErrors, message: await errorComun('revisarCampos') };
   }
   const d = parsed.data;
   const fechaCitacion = d.fecha_citacion.replace('T', ' ');
@@ -195,7 +196,7 @@ export async function emitirCitacion(_prev: ActionState, formData: FormData): Pr
   } catch (error) {
     await connection.rollback();
     console.error('Error emitiendo citacion:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }
@@ -212,7 +213,7 @@ export async function cambiarEstadoCitacion(_prev: ActionState, formData: FormDa
     estado: texto(formData, 'estado'),
     observaciones: texto(formData, 'observaciones'),
   });
-  if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message ?? t('errors.revisarCampos') };
+  if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message ?? await errorComun('revisarCampos') };
   const d = parsed.data;
 
   const connection = await getTransaction();
@@ -254,7 +255,7 @@ export async function cambiarEstadoCitacion(_prev: ActionState, formData: FormDa
   } catch (error) {
     await connection.rollback();
     console.error('Error cambiando estado de citacion:', error);
-    return { success: false, message: t('errors.errorServidor') };
+    return { success: false, message: await errorComun('errorServidor') };
   } finally {
     connection.release();
   }

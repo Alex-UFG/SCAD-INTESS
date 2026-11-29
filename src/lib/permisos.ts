@@ -1,37 +1,37 @@
-import { cache } from "react";
-import type { RowDataPacket } from "mysql2";
-import { db } from "@/lib/db";
-import { requireSession } from "@/lib/session";
+import { cache } from 'react';
+import type { RowDataPacket } from 'mysql2';
+import { db } from '@/lib/db';
+import { requireSession } from '@/lib/session';
+import { ROL_ADMIN, ROL_DOCENTE } from '@/lib/roles';
 
 export type PermisoCodigo =
-  | "usuarios.ver"
-  | "usuarios.crear"
-  | "usuarios.editar"
-  | "usuarios.desactivar"
-  | "matricula.ver"
-  | "matricula.crear"
-  | "matricula.editar"
-  | "matricula.retirar"
-  | "notas.ver"
-  | "notas.registrar"
-  | "notas.editar_bloqueada"
-  | "asistencia.ver"
-  | "asistencia.registrar"
-  | "disciplina.ver"
-  | "disciplina.reportar"
-  | "disciplina.resolver"
-  | "disciplina.citar"
-  | "reportes.boleta"
-  | "reportes.conductual"
-  | "reportes.constancia"
-  | "reportes.consolidado"
-  | "config.catalogos"
-  | "config.ciclos"
-  | "config.carga"
-  | "auditoria.ver";
+  | 'usuarios.ver'
+  | 'usuarios.crear'
+  | 'usuarios.editar'
+  | 'usuarios.desactivar'
+  | 'matricula.ver'
+  | 'matricula.crear'
+  | 'matricula.editar'
+  | 'matricula.retirar'
+  | 'notas.ver'
+  | 'notas.registrar'
+  | 'notas.editar_bloqueada'
+  | 'asistencia.ver'
+  | 'asistencia.registrar'
+  | 'disciplina.ver'
+  | 'disciplina.reportar'
+  | 'disciplina.resolver'
+  | 'disciplina.citar'
+  | 'reportes.boleta'
+  | 'reportes.conductual'
+  | 'reportes.constancia'
+  | 'reportes.consolidado'
+  | 'config.catalogos'
+  | 'config.ciclos'
+  | 'config.carga'
+  | 'auditoria.ver';
 
-export const ROL_ADMIN = 1;
-export const ROL_DOCENTE = 5;
+export { ROL_ADMIN, ROL_DOCENTE };
 
 interface PermisoRow extends RowDataPacket {
   codigo: string;
@@ -41,7 +41,7 @@ export const getPermisosDeRol = cache(
   async (idRol: number): Promise<Set<string>> => {
     const [rows] = await db.query<PermisoRow[]>(
       idRol === ROL_ADMIN
-        ? "SELECT codigo FROM permiso"
+        ? 'SELECT codigo FROM permiso'
         : `SELECT p.codigo
              FROM rol_permiso rp
              INNER JOIN permiso p ON p.id_permiso = rp.id_permiso

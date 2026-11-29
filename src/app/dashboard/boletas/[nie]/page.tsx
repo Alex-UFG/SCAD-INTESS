@@ -46,7 +46,7 @@ export default async function BoletaPage({ params, searchParams }: { params: Pro
   const firmas = [t('doc.firmaDocente'), t('doc.firmaDireccion')];
   const documento: DocumentoPdfDatos = {
     institucion: t('doc.institucion'),
-    lema: tUi('tagline'),
+    lema: tUi('lema'),
     titulo: t('doc.tituloBoleta'),
     subtitulos,
     datos,
@@ -72,7 +72,7 @@ export default async function BoletaPage({ params, searchParams }: { params: Pro
       <article className="mt-6 rounded-xl border border-slate-200 bg-white p-10 text-sm leading-relaxed text-black print:mt-0 print:rounded-none print:border-0 print:p-0">
         <header className="border-b border-slate-300 pb-4 text-center">
           <p className="text-base font-bold uppercase tracking-wide">{t('doc.institucion')}</p>
-          <p className="text-xs text-slate-600">{tUi('tagline')}</p>
+          <p className="text-xs text-slate-600">{tUi('lema')}</p>
           <h1 className="mt-4 text-lg font-bold uppercase">{t('doc.tituloBoleta')}</h1>
           <p className="text-xs text-slate-600">{t('doc.cicloPeriodo', { anio: boleta.anio, numero: boleta.numeroPeriodo })}</p>
           <p className="text-xs text-slate-600">{t('doc.emitido', { fecha: formatFecha(hoyISO(), locale) })}</p>

@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
-import type { PermisoCodigo } from "@/lib/permisos";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
+import type { PermisoCodigo } from '@/lib/permisos';
 
 interface MenuItem {
   key: string;
@@ -21,11 +21,11 @@ interface MenuSection {
 }
 
 const stroke = {
-  fill: "none",
-  stroke: "currentColor",
+  fill: 'none',
+  stroke: 'currentColor',
   strokeWidth: 2,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
 } as const;
 
 function Icon({ children }: { children: ReactNode }) {
@@ -38,11 +38,11 @@ function Icon({ children }: { children: ReactNode }) {
 
 const SECTIONS: MenuSection[] = [
   {
-    key: "inicio",
+    key: 'inicio',
     items: [
       {
-        key: "dashboard",
-        href: "/dashboard",
+        key: 'dashboard',
+        href: '/dashboard',
         roles: [1, 2, 3, 4, 5],
         icon: (
           <Icon>
@@ -54,12 +54,12 @@ const SECTIONS: MenuSection[] = [
     ],
   },
   {
-    key: "academico",
+    key: 'academico',
     items: [
       {
-        key: "ciclos",
-        href: "/dashboard/ciclos",
-        permiso: "config.ciclos",
+        key: 'ciclos',
+        href: '/dashboard/ciclos',
+        permiso: 'config.ciclos',
         icon: (
           <Icon>
             <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -68,9 +68,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "materias",
-        href: "/dashboard/materias",
-        permiso: "config.catalogos",
+        key: 'materias',
+        href: '/dashboard/materias',
+        permiso: 'config.catalogos',
         icon: (
           <Icon>
             <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
@@ -79,9 +79,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "secciones",
-        href: "/dashboard/secciones",
-        permiso: "config.catalogos",
+        key: 'secciones',
+        href: '/dashboard/secciones',
+        permiso: 'config.catalogos',
         icon: (
           <Icon>
             <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5z" />
@@ -91,9 +91,9 @@ const SECTIONS: MenuSection[] = [
       },
       {
         // Listado de docentes para quienes asignan carga academica
-        key: "docentes",
-        href: "/dashboard/docentes",
-        permiso: "config.carga",
+        key: 'docentes',
+        href: '/dashboard/docentes',
+        permiso: 'config.carga',
         icon: (
           <Icon>
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -105,8 +105,8 @@ const SECTIONS: MenuSection[] = [
       },
       {
         // Solo rol 5 (Docente): la accion liga el perfil al id_usuario de la sesion
-        key: "miPerfilDocente",
-        href: "/dashboard/docentes/completar-perfil",
+        key: 'miPerfilDocente',
+        href: '/dashboard/docentes/completar-perfil',
         roles: [5],
         icon: (
           <Icon>
@@ -118,9 +118,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "cargas",
-        href: "/dashboard/cargas",
-        permiso: "config.carga",
+        key: 'cargas',
+        href: '/dashboard/cargas',
+        permiso: 'config.carga',
         icon: (
           <Icon>
             <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
@@ -130,9 +130,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "estudiantes",
-        href: "/dashboard/estudiantes",
-        permiso: "matricula.ver",
+        key: 'estudiantes',
+        href: '/dashboard/estudiantes',
+        permiso: 'matricula.ver',
         icon: (
           <Icon>
             <circle cx="9" cy="8" r="3.5" />
@@ -142,9 +142,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "matriculas",
-        href: "/dashboard/matriculas",
-        permiso: "matricula.ver",
+        key: 'matriculas',
+        href: '/dashboard/matriculas',
+        permiso: 'matricula.ver',
         icon: (
           <Icon>
             <rect x="5" y="4" width="14" height="17" rx="2" />
@@ -155,12 +155,12 @@ const SECTIONS: MenuSection[] = [
     ],
   },
   {
-    key: "evaluacion",
+    key: 'evaluacion',
     items: [
       {
-        key: "notas",
-        href: "/dashboard/notas",
-        permiso: "notas.ver",
+        key: 'notas',
+        href: '/dashboard/notas',
+        permiso: 'notas.ver',
         icon: (
           <Icon>
             <path d="M17 3.5 20.5 7 9 18.5 4.5 20l1.5-4.5L17 3.5z" />
@@ -168,9 +168,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "periodos",
-        href: "/dashboard/periodos",
-        permiso: "config.ciclos",
+        key: 'periodos',
+        href: '/dashboard/periodos',
+        permiso: 'config.ciclos',
         icon: (
           <Icon>
             <circle cx="12" cy="12" r="9" />
@@ -179,9 +179,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "boletas",
-        href: "/dashboard/boletas",
-        permiso: "reportes.boleta",
+        key: 'boletas',
+        href: '/dashboard/boletas',
+        permiso: 'reportes.boleta',
         icon: (
           <Icon>
             <path d="M6 3h9l4 4v14H6V3z" />
@@ -192,12 +192,12 @@ const SECTIONS: MenuSection[] = [
     ],
   },
   {
-    key: "asistencia",
+    key: 'asistencia',
     items: [
       {
-        key: "paseLista",
-        href: "/dashboard/pase-lista",
-        permiso: "asistencia.registrar",
+        key: 'paseLista',
+        href: '/dashboard/pase-lista',
+        permiso: 'asistencia.registrar',
         icon: (
           <Icon>
             <path d="M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h6" />
@@ -205,9 +205,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "resumenAsistencia",
-        href: "/dashboard/asistencia",
-        permiso: "asistencia.ver",
+        key: 'resumenAsistencia',
+        href: '/dashboard/asistencia',
+        permiso: 'asistencia.ver',
         icon: (
           <Icon>
             <path d="M4 20V10M10 20V4M16 20v-8M21 20H3" />
@@ -217,12 +217,12 @@ const SECTIONS: MenuSection[] = [
     ],
   },
   {
-    key: "disciplina",
+    key: 'disciplina',
     items: [
       {
-        key: "incidencias",
-        href: "/dashboard/incidencias",
-        permiso: ["disciplina.ver", "disciplina.reportar"],
+        key: 'incidencias',
+        href: '/dashboard/incidencias',
+        permiso: ['disciplina.ver', 'disciplina.reportar'],
         icon: (
           <Icon>
             <path d="M12 3 2.5 20h19L12 3z" />
@@ -231,9 +231,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "citaciones",
-        href: "/dashboard/citaciones",
-        permiso: "disciplina.citar",
+        key: 'citaciones',
+        href: '/dashboard/citaciones',
+        permiso: 'disciplina.citar',
         icon: (
           <Icon>
             <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -244,11 +244,11 @@ const SECTIONS: MenuSection[] = [
     ],
   },
   {
-    key: "comunicacion",
+    key: 'comunicacion',
     items: [
       {
-        key: "notificaciones",
-        href: "/dashboard/notificaciones",
+        key: 'notificaciones',
+        href: '/dashboard/notificaciones',
         icon: (
           <Icon>
             <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6" />
@@ -257,9 +257,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "tutores",
-        href: "/dashboard/tutores",
-        permiso: "matricula.ver",
+        key: 'tutores',
+        href: '/dashboard/tutores',
+        permiso: 'matricula.ver',
         icon: (
           <Icon>
             <circle cx="12" cy="7.5" r="3.5" />
@@ -270,12 +270,12 @@ const SECTIONS: MenuSection[] = [
     ],
   },
   {
-    key: "reportes",
+    key: 'reportes',
     items: [
       {
-        key: "reportes",
-        href: "/dashboard/reportes",
-        permiso: "reportes.consolidado",
+        key: 'reportes',
+        href: '/dashboard/reportes',
+        permiso: 'reportes.consolidado',
         icon: (
           <Icon>
             <path d="M12 3v10l4-3" />
@@ -286,12 +286,12 @@ const SECTIONS: MenuSection[] = [
     ],
   },
   {
-    key: "administracion",
+    key: 'administracion',
     items: [
       {
-        key: "usuarios",
-        href: "/dashboard/usuarios",
-        permiso: "usuarios.ver",
+        key: 'usuarios',
+        href: '/dashboard/usuarios',
+        permiso: 'usuarios.ver',
         icon: (
           <Icon>
             <circle cx="10" cy="8" r="3.5" />
@@ -301,8 +301,8 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "rolesPermisos",
-        href: "/dashboard/roles",
+        key: 'rolesPermisos',
+        href: '/dashboard/roles',
         roles: [1],
         icon: (
           <Icon>
@@ -313,9 +313,9 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
-        key: "auditoria",
-        href: "/dashboard/auditoria",
-        permiso: "auditoria.ver",
+        key: 'auditoria',
+        href: '/dashboard/auditoria',
+        permiso: 'auditoria.ver',
         icon: (
           <Icon>
             <circle cx="10.5" cy="10.5" r="6.5" />
@@ -328,18 +328,18 @@ const SECTIONS: MenuSection[] = [
 ];
 
 function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
-  const t = useTranslations("menu.items");
+  const t = useTranslations('menu.items');
   const base =
-    "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors";
+    'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors';
 
   return (
     <Link
       href={item.href}
-      aria-current={active ? "page" : undefined}
+      aria-current={active ? 'page' : undefined}
       className={`${base} ${
         active
-          ? "bg-intess text-white"
-          : "text-slate-600 hover:bg-intess-light hover:text-intess dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-intess-accent"
+          ? 'bg-intess text-white'
+          : 'text-slate-600 hover:bg-intess-light hover:text-intess dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-intess-accent'
       }`}
     >
       {item.icon}
@@ -360,7 +360,7 @@ function visibleParaRol(item: MenuItem, rol: number, permisos: Set<string>): boo
 }
 
 function MenuContent({ rol, permisos }: MenuContentProps) {
-  const t = useTranslations("menu");
+  const t = useTranslations('menu');
   const pathname = usePathname();
 
   return (
@@ -371,7 +371,7 @@ function MenuContent({ rol, permisos }: MenuContentProps) {
         return (
           <div key={section.key}>
             <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              {t(`sections.${section.key}`)}
+              {t(`secciones.${section.key}`)}
             </p>
             <ul className="space-y-0.5">
               {visible.map((item) => (
@@ -379,7 +379,7 @@ function MenuContent({ rol, permisos }: MenuContentProps) {
                   <MenuEntry
                     item={item}
                     active={
-                      item.href === "/dashboard"
+                      item.href === '/dashboard'
                         ? pathname === item.href
                         : pathname.startsWith(item.href)
                     }
@@ -400,7 +400,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ rol, permisos }: SidebarProps) {
-  const t = useTranslations("menu");
+  const t = useTranslations('menu');
   const [open, setOpen] = useState(false);
   const permisosSet = useMemo(() => new Set(permisos), [permisos]);
 
@@ -413,7 +413,7 @@ export function Sidebar({ rol, permisos }: SidebarProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t("open")}
+        aria-label={t('abrir')}
         className="fixed bottom-5 left-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-intess text-white shadow-lg lg:hidden print:hidden"
       >
         <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" {...stroke}>
@@ -433,7 +433,7 @@ export function Sidebar({ rol, permisos }: SidebarProps) {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label={t("close")}
+                aria-label={t('cerrar')}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" {...stroke}>

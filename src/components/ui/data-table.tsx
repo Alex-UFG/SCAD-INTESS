@@ -2,6 +2,8 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import { buttonClass } from '@/components/ui/button';
+import { inputSmClass } from '@/components/ui/form-field';
 
 export type SortDir = 'asc' | 'desc';
 
@@ -56,7 +58,7 @@ export function DataTable<T>({
   emptyMessage,
   toolbar,
 }: DataTableProps<T>) {
-  const t = useTranslations('common.table');
+  const t = useTranslations('common.tabla');
   const [sort, setSort] = useState<{ key: string; dir: SortDir } | null>(initialSort ?? null);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -104,9 +106,9 @@ export function DataTable<T>({
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder={t('search')}
-              aria-label={t('search')}
-              className="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-intess focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+              placeholder={t('buscar')}
+              aria-label={t('buscar')}
+              className={`${inputSmClass} max-w-xs`}
             />
           ) : (
             <span />
@@ -174,7 +176,7 @@ export function DataTable<T>({
       {pageSize > 0 && ordenadas.length > pageSize && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <span>
-            {t('summary', {
+            {t('resumen', {
               from: (paginaActual - 1) * pageSize + 1,
               to: Math.min(paginaActual * pageSize, ordenadas.length),
               total: ordenadas.length,
@@ -185,20 +187,20 @@ export function DataTable<T>({
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={paginaActual <= 1}
-              className="rounded-full border border-slate-300 px-3 py-1 font-medium text-slate-600 transition-colors hover:border-intess hover:text-intess disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300"
+              className={buttonClass.pillNeutral}
             >
-              {t('prev')}
+              {t('anterior')}
             </button>
             <span className="tabular-nums">
-              {t('page', { page: paginaActual, total: totalPaginas })}
+              {t('pagina', { page: paginaActual, total: totalPaginas })}
             </span>
             <button
               type="button"
               onClick={() => setPage((p) => Math.min(totalPaginas, p + 1))}
               disabled={paginaActual >= totalPaginas}
-              className="rounded-full border border-slate-300 px-3 py-1 font-medium text-slate-600 transition-colors hover:border-intess hover:text-intess disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300"
+              className={buttonClass.pillNeutral}
             >
-              {t('next')}
+              {t('siguiente')}
             </button>
           </div>
         </div>

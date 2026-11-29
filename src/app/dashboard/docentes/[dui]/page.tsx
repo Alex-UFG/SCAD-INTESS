@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { RowsTable } from '@/components/ui/rows-table';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { getDocentePorDui, getEspecialidadesActivas, setEstadoDocente } from '@/app/actions/docentes';
+import { getDocentePorDui, getEspecialidadesActivas, cambiarEstadoDocente } from '@/app/actions/docentes';
 import { ESTADOS_DOCENTE } from '@/lib/constantes';
 import { getCargas } from '@/app/actions/cargas';
 import { requirePermiso } from '@/lib/permisos';
@@ -31,15 +32,15 @@ export default async function FichaDocentePage({ params }: { params: Promise<{ d
   const puedeEditar = Boolean(editor);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <Link href="/dashboard/docentes" className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {tCommon('back')}</Link>
-        <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">
+        <Link href="/dashboard/docentes" className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {tCommon('volver')}</Link>
+        <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">
           {nombreCompleto(docente)} <Badge tono={TONO_DOCENTE[docente.estado]}>{t(`estados.${docente.estado}`)}</Badge>
         </h1>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 shadow rounded-lg border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+      <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-2 dark:border-slate-800">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">{t('fichaTitle')}</h2>
           {puedeEditar && (
@@ -47,7 +48,7 @@ export default async function FichaDocentePage({ params }: { params: Promise<{ d
               {ESTADOS_DOCENTE.filter((e) => e !== docente.estado).map((e) => (
                 <ActionButton
                   key={e}
-                  action={setEstadoDocente}
+                  action={cambiarEstadoDocente}
                   fields={{ dui_docente: docente.dui_docente, estado: e }}
                   label={t(`marcar.${e}`)}
                   danger={e !== 'Activo'}
@@ -66,32 +67,32 @@ export default async function FichaDocentePage({ params }: { params: Promise<{ d
         </dl>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 shadow rounded-lg border border-slate-200 dark:border-slate-800 p-6">
+      <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6">
         <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 border-b pb-2 mb-4 dark:border-slate-800">{t('cargasTitle')}</h2>
-        {cargas.length === 0 ? (
-          <p className="text-sm text-slate-500 italic">{t('cargasEmpty')}</p>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b dark:border-slate-800 text-slate-500">
-                <th className="pb-2 font-medium">{tCargas('colCiclo')}</th>
-                <th className="pb-2 font-medium">{tCargas('colSeccion')}</th>
-                <th className="pb-2 font-medium">{tCargas('colMateria')}</th>
-                <th className="pb-2 font-medium text-right">{tCargas('colEstudiantes')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cargas.map((c) => (
-                <tr key={c.id_carga} className="border-b dark:border-slate-800/50 last:border-0">
-                  <td className="py-2">{c.anio}</td>
-                  <td className="py-2">{c.grado}° {c.seccion} — {c.especialidad}</td>
-                  <td className="py-2"><span className="font-mono">{c.cod_materia}</span> {c.materia}</td>
-                  <td className="py-2 text-right">{c.estudiantes}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <RowsTable
+          embedded
+          searchable={false}
+          pageSize={0}
+          emptyText={t('cargasEmpty')}
+          defaultSort={{ column: 0, dir: 'desc' }}
+          columns={[
+            { header: tCargas('colCiclo'), sortable: true },
+            { header: tCargas('colSeccion'), sortable: true },
+            { header: tCargas('colMateria'), sortable: true },
+            { header: tCargas('colEstudiantes'), sortable: true, align: 'right' },
+          ]}
+          rows={cargas.map((c) => ({
+            key: String(c.id_carga),
+            cells: [
+              c.anio,
+              `${c.grado}° ${c.seccion} — ${c.especialidad}`,
+              <span key="m"><span className="font-mono">{c.cod_materia}</span> {c.materia}</span>,
+              c.estudiantes,
+            ],
+            sort: [c.anio, `${c.grado}${c.seccion}`, c.materia, c.estudiantes],
+            search: '',
+          }))}
+        />
       </div>
 
       {puedeEditar && (

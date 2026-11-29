@@ -1,4 +1,5 @@
-import { auth } from "@/auth";
+import { auth } from '@/auth';
+import { ROL_ADMIN } from '@/lib/roles';
 
 /**
  * Las server actions son endpoints POST invocables sin pasar por las paginas,
@@ -14,13 +15,13 @@ export async function requireSession() {
 /**Sesion obligatoria para lecturas: lanza UNAUTHORIZED si no hay */
 export async function exigirSesion() {
   const session = await requireSession();
-  if (!session) throw new Error("UNAUTHORIZED");
+  if (!session) throw new Error('UNAUTHORIZED');
   return session;
 }
 
-/**Sesion con rol de administrador (id_rol = 1) o null */
+/**Sesion con rol de administrador (ROL_ADMIN) o null */
 export async function requireAdmin() {
   const session = await requireSession();
-  if (!session || session.user.rol !== 1) return null;
+  if (!session || session.user.rol !== ROL_ADMIN) return null;
   return session;
 }

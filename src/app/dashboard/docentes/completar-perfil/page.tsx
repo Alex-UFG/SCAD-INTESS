@@ -22,9 +22,9 @@ export default async function CompletarPerfilPage() {
   ]);
 
   return (
-    <div className="max-w-2xl mx-auto p-6">
+    <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-intess-dark dark:text-slate-100">{docente ? t('editarTitle') : t('formTitle')}</h1>
+        <h1 className="text-xl font-bold text-intess-dark dark:text-slate-100">{docente ? t('editarTitle') : t('formTitle')}</h1>
         <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{docente ? t('editarSubtitle') : t('formSubtitle')}</p>
       </div>
 
