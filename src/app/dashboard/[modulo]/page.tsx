@@ -5,9 +5,7 @@ import { auth } from "@/auth";
 // Slug de la URL -> clave de traduccion en menu.items.
 // Al construir un modulo real, crear su carpeta propia (gana sobre esta ruta
 // dinamica) y quitar su entrada de aqui.
-const MODULOS: Record<string, string> = {
-  reportes: "reportes",
-};
+const MODULOS: Record<string, string> = {};
 
 export default async function ModuloPlaceholderPage({
   params,

@@ -673,6 +673,60 @@
       "firmaDireccion": "Principal's signature"
     }
   },
+  "reportes": {
+    "title": "Reports & export",
+    "subtitle": "Consolidated management report: enrollment, performance, attendance and discipline by section.",
+    "ciclo": "School year",
+    "periodo": "Evaluation period",
+    "ver": "Generate report",
+    "rango": "From {inicio} to {cierre}",
+    "sinPeriodo": "There is no school year with evaluation periods to generate the report.",
+    "descargarCsv": "Export CSV",
+    "seccionesTitulo": "Breakdown by section",
+    "empty": "This school year has no sections.",
+    "kpi": {
+      "matriculados": "Active enrollment",
+      "bajasDetalle": "{retirados} withdrawn · {trasladados} transferred",
+      "promedio": "Institutional average",
+      "promedioDetalle": "Minimum passing grade: {minima}",
+      "enRiesgo": "Students at risk",
+      "enRiesgoDetalle": "With at least one failed subject in the period",
+      "asistencia": "Attendance",
+      "asistenciaDetalle": "Expected minimum: {umbral}%",
+      "incidencias": "Incidents",
+      "incidenciasDetalle": "{leves} minor · {graves} serious · {muyGraves} very serious",
+      "pendientes": "Unresolved incidents",
+      "pendientesDetalle": "Open, in progress or appealed",
+      "citaciones": "Summonses issued",
+      "citacionesDetalle": "To guardians, for the period's incidents"
+    },
+    "col": {
+      "seccion": "Section",
+      "especialidad": "Specialty",
+      "matriculados": "Enrolled",
+      "promedio": "Average",
+      "enRiesgo": "At risk",
+      "asistencia": "Attendance",
+      "leves": "Minor",
+      "graves": "Serious",
+      "muyGraves": "Very serious"
+    },
+    "csv": {
+      "grado": "Grade",
+      "retirados": "Withdrawn",
+      "trasladados": "Transferred",
+      "asistencia": "Attendance (%)"
+    },
+    "doc": {
+      "titulo": "Consolidated management report",
+      "total": "Institution total",
+      "matr": "Enr.",
+      "prom": "Avg.",
+      "riesgo": "Risk",
+      "asist": "Att.",
+      "muyGraves": "V. serious"
+    }
+  },
   "auditoria": {
     "title": "Audit log",
     "subtitle": "Log of sign-ins and changes recorded by the system.",

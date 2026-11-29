@@ -673,6 +673,60 @@
       "firmaDireccion": "Firma de Dirección"
     }
   },
+  "reportes": {
+    "title": "Reportes y exportar",
+    "subtitle": "Reporte gerencial consolidado: matrícula, rendimiento, asistencia y disciplina por sección.",
+    "ciclo": "Ciclo escolar",
+    "periodo": "Período evaluativo",
+    "ver": "Generar reporte",
+    "rango": "Del {inicio} al {cierre}",
+    "sinPeriodo": "No hay un ciclo escolar con períodos evaluativos para generar el reporte.",
+    "descargarCsv": "Exportar CSV",
+    "seccionesTitulo": "Detalle por sección",
+    "empty": "Este ciclo no tiene secciones.",
+    "kpi": {
+      "matriculados": "Matrícula vigente",
+      "bajasDetalle": "{retirados} retirados · {trasladados} trasladados",
+      "promedio": "Promedio institucional",
+      "promedioDetalle": "Nota mínima de aprobación: {minima}",
+      "enRiesgo": "Estudiantes en riesgo",
+      "enRiesgoDetalle": "Con al menos una materia reprobada en el período",
+      "asistencia": "Asistencia",
+      "asistenciaDetalle": "Mínimo esperado: {umbral}%",
+      "incidencias": "Incidencias",
+      "incidenciasDetalle": "{leves} leves · {graves} graves · {muyGraves} muy graves",
+      "pendientes": "Incidencias sin resolver",
+      "pendientesDetalle": "Abiertas, en proceso o apeladas",
+      "citaciones": "Citaciones emitidas",
+      "citacionesDetalle": "A tutores, por incidencias del período"
+    },
+    "col": {
+      "seccion": "Sección",
+      "especialidad": "Especialidad",
+      "matriculados": "Matriculados",
+      "promedio": "Promedio",
+      "enRiesgo": "En riesgo",
+      "asistencia": "Asistencia",
+      "leves": "Leves",
+      "graves": "Graves",
+      "muyGraves": "Muy graves"
+    },
+    "csv": {
+      "grado": "Grado",
+      "retirados": "Retirados",
+      "trasladados": "Trasladados",
+      "asistencia": "Asistencia (%)"
+    },
+    "doc": {
+      "titulo": "Reporte gerencial consolidado",
+      "total": "Total institucional",
+      "matr": "Matr.",
+      "prom": "Prom.",
+      "riesgo": "Riesgo",
+      "asist": "Asist.",
+      "muyGraves": "M. graves"
+    }
+  },
   "auditoria": {
     "title": "Auditoría",
     "subtitle": "Bitácora de accesos y cambios registrados por el sistema.",
