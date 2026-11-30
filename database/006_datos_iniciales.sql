@@ -1,9 +1,12 @@
 -- ============================================================================
--- SCAD-INTESS - Datos semilla estructurales
--- Script: 002_seed.sql
--- Motor:  MySQL 8.0+
+-- SCAD-INTESS - Datos iniciales
+-- Script: 006_datos_iniciales.sql
+-- Motor:  MySQL 8.0+ / TiDB
+-- Nota:   Lo minimo para que el sistema arranque: roles, permisos,
+--         especialidades, el ciclo escolar con sus periodos y el usuario
+--         administrador. Los datos de prueba van aparte, en datos_prueba.sql.
 -- Requiere: 001_schema.sql ejecutado previamente.
--- Autor: Alex Cortez
+-- Autor:  Alexander Cortez
 -- ============================================================================
 
 USE scad_intess;
@@ -17,7 +20,10 @@ INSERT INTO rol (id_rol, nombre, descripcion) VALUES
   (2, 'Director',    'Direccion General: aprobaciones, reportes globales, resolucion disciplinaria'),
   (3, 'Coordinador', 'Coordinacion de Disciplina y Orientacion: gestion disciplinaria completa'),
   (4, 'Secretaria',  'Secretaria Academica: matriculas, expedientes, generacion de reportes'),
-  (5, 'Docente',     'Cuerpo docente: notas y asistencia de su carga academica, reporte de incidencias');
+  (5, 'Docente',     'Cuerpo docente: notas y asistencia de su carga academica, reporte de incidencias'),
+  -- Sin filas en rol_permiso: los permisos abren datos de todos los
+  -- estudiantes; su portal filtra por el NIE vinculado a su usuario
+  (6, 'Estudiante',  'Portal del estudiante: consulta de su propio expediente, notas y asistencia');
 
 -- ============================================================================
 -- PERMISOS (codigo = modulo.accion)

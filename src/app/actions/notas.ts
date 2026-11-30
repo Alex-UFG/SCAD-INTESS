@@ -4,9 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { errorComun } from '@/lib/mensajes';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
+import type { PoolConnection } from 'mysql2/promise';
 import { db, getTransaction } from '@/lib/db';
 import { requirePermiso, tienePermiso, ROL_DOCENTE } from '@/lib/permisos';
-import { registrarAuditoria } from '@/lib/audit';
+import { ipCliente, registrarAuditoria } from '@/lib/audit';
 import { guardarNotasSchema } from '@/lib/validations/nota';
 import { ESTADOS_PERIODO } from '@/lib/validations/ciclo';
 import { CAMPOS_NOTA, HORAS_GRACIA_CIERRE, enRiesgo, promedioNota, type Notas } from '@/lib/notas';
@@ -130,6 +131,37 @@ export async function getPlanillaNotas(idCarga: number, idPeriodo: number): Prom
   };
 }
 
+/**TiDB no tiene procedimientos ni triggers: responde asi a cualquier CALL */
+const ERRNO_SIN_PROCEDIMIENTOS = 8108;
+
+/**
+ * Guarda notas con autorizacion especial mediante el procedimiento
+ * sp_guardar_notas_autorizadas (005_procedimientos.sql): es el unico que
+ * puede levantar el bloqueo del trigger trg_nota_bu. El procedimiento abre su
+ * propia transaccion, guarda todas las notas y su bitacora, o ninguna.
+ *
+ * Devuelve null si se guardaron, el motivo si la base las rechazo, o
+ * 'sinProcedimientos' en un motor que no los admite (ahi tampoco hay trigger
+ * que bloquee y se escribe por la via normal).
+ */
+async function guardarConAutorizacion(
+  connection: PoolConnection,
+  n: { codMateria: string; idPeriodo: number; duiDocente: string; idUsuario: number; registros: (Notas & { nie: number })[] }
+): Promise<string | null> {
+  const notas = JSON.stringify(n.registros.map((r) => ({ nie: r.nie, act1: r.act1, act2: r.act2, examen: r.examen })));
+  try {
+    await connection.query('CALL sp_guardar_notas_autorizadas(?, ?, ?, ?, ?, ?, @mensaje)', [
+      n.codMateria, n.idPeriodo, n.duiDocente, n.idUsuario, await ipCliente(), notas,
+    ]);
+  } catch (error) {
+    if ((error as { errno?: number }).errno === ERRNO_SIN_PROCEDIMIENTOS) return 'sinProcedimientos';
+    throw error;
+  }
+  const [[salida]] = await connection.query<RowDataPacket[]>('SELECT @mensaje AS mensaje');
+  const mensaje = String(salida.mensaje ?? '');
+  return mensaje.startsWith('COMMIT') ? null : mensaje;
+}
+
 /**Campos: id_carga, id_periodo, act1[<nie>], act2[<nie>], examen[<nie>]. Solo se envian los estudiantes modificados */
 export async function guardarNotas(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const t = await getTranslations('notas');
@@ -194,7 +226,33 @@ export async function guardarNotas(_prev: ActionState, formData: FormData): Prom
       return { success: false, message: t('errors.notaBloqueada', { nie: bloqueada.nie }) };
     }
 
+    if (regla.autorizacionEspecial) {
+      // La validacion no escribio nada. Se cierra su transaccion porque el
+      // procedimiento abre la suya, y dentro vuelve a comprobar el periodo y
+      // la matricula de cada estudiante.
+      await connection.rollback();
+      const rechazo = await guardarConAutorizacion(connection, {
+        codMateria: carga.cod_materia,
+        idPeriodo: d.id_periodo,
+        duiDocente: carga.dui_docente,
+        idUsuario: Number(session.user.id),
+        registros: d.registros,
+      });
+      if (rechazo === null) {
+        revalidatePath('/dashboard/notas');
+        revalidatePath('/dashboard/boletas');
+        return { success: true, message: t('guardadasEspecial', { total: d.registros.length }) };
+      }
+      if (rechazo !== 'sinProcedimientos') {
+        console.error('sp_guardar_notas_autorizadas:', rechazo);
+        return { success: false, message: await errorComun('errorServidor') };
+      }
+      await connection.beginTransaction();
+    }
+
     for (const r of d.registros) {
+      // El promedio y el riesgo definitivos los calculan los triggers de nota
+      // con fn_calcular_promedio; aqui se calculan para la bitacora
       const promedio = promedioNota(r);
       const riesgo = enRiesgo(promedio);
       const previa = anterior.get(r.nie);

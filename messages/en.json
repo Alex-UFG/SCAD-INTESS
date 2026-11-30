@@ -75,7 +75,8 @@
       "miPerfilDocente": "My teacher profile",
       "miExpediente": "My record",
       "misNotas": "My grades",
-      "miAsistencia": "My attendance"
+      "miAsistencia": "My attendance",
+      "baseDatos": "Database objects"
     }
   },
   "placeholder": {
@@ -994,6 +995,88 @@
     "colEstado": "Status",
     "colObservacion": "Remark",
     "emptyDetalle": "This student has no attendance records in the school year."
+  },
+  "baseDatos": {
+    "title": "Database objects",
+    "subtitle": "SCAD-INTESS views, functions, stored procedures and triggers. Query and run them directly against the database from here.",
+    "invVistas": "Views",
+    "invFunciones": "Functions",
+    "invProcedimientos": "Procedures",
+    "invTriggers": "Triggers",
+    "sinRutinas": "This database does not have the functions, procedures or triggers installed. They require MySQL: run scripts 003, 004 and 005. TiDB only supports the views.",
+    "vistasTitle": "Views",
+    "vistasTexto": "Queries with calculations and aggregates that read like tables. Pick one to see its current content.",
+    "limite": "Showing {filas} rows (200 at most).",
+    "funcionesTitle": "Stored functions",
+    "funcionesTexto": "Calculation rules shared by triggers, procedures and reports. Enter the values and the database returns the result.",
+    "procedimientosTitle": "Stored procedures",
+    "procedimientosTexto": "Complete operations that run inside the database. The ones that write data leave a trace in the Audit log.",
+    "procSimples": "Simple",
+    "procCursores": "With cursors",
+    "procTransacciones": "With transactions",
+    "triggersTitle": "Triggers",
+    "triggersTexto": "Rules the database applies on its own on every insert or change, no matter who writes: the application, a procedure or an SQL client.",
+    "instalado": "Installed",
+    "noInstalado": "Not installed",
+    "comoVerlo": "How to see it in the system",
+    "ejecutar": "Run",
+    "ejecutando": "Running…",
+    "resultado": "Result",
+    "sinFilas": "No rows.",
+    "error": "Could not run it.",
+    "opcionPeriodo": "Period {numero} · {anio} ({estado})",
+    "campos": {
+      "nie": "NIE",
+      "seccion": "Section",
+      "ciclo": "School year",
+      "periodo": "Period",
+      "act1": "Activity 1",
+      "act2": "Activity 2",
+      "examen": "Exam (empty = pending)",
+      "materia": "Subject code",
+      "duiDocente": "Teacher DUI",
+      "idMatricula": "Enrollment id",
+      "motivo": "Reason",
+      "observacion": "Note"
+    },
+    "vistas": {
+      "vw_ocupacion_secciones": "Capacity of each section: active enrollments, free seats, occupancy percentage and its classification (LLENA, CASI LLENA or DISPONIBLE).",
+      "vw_rendimiento_estudiante": "Each student's performance per period: subjects, overall average, lowest and highest grade, subjects at risk and status.",
+      "vw_resumen_asistencia": "Each student's attendance in their school year: recorded classes, breakdown by status, percentage and whether it is below the 80% minimum.",
+      "vw_carga_docente": "Readable teaching load: teacher, subject, section and school year, with the number of students in each one.",
+      "vw_estudiantes_matriculados": "Enrollments with the student's full name and age, section, specialty and school year."
+    },
+    "objetos": {
+      "fn_calcular_promedio": "Weighted average of a subject: Activity 1 35% + Activity 2 35% + Exam 30%. Returns NULL (pending) if a grade is missing. Used by the triggers on the nota table.",
+      "fn_cupos_disponibles": "Free seats in a section: maximum capacity minus active enrollments. Used by the enrollment trigger and the sections report.",
+      "fn_nombre_estudiante": "A student's full name from their NIE. Returns «NO EXISTE» if the NIE is not registered.",
+      "fn_porcentaje_asistencia": "A student's attendance percentage in a school year. Present, Late and Excused count as attendance.",
+      "sp_boleta_estudiante": "A student's report card for a period: grades per subject and status (APROBADO, EN RIESGO or PENDIENTE).",
+      "sp_registrar_nota": "Records or corrects a grade only if the period is Open. The triggers calculate the average and the risk flag.",
+      "sp_reporte_secciones": "Walks every section with a cursor, calculates its free seats with fn_cupos_disponibles and builds the report in a temporary table.",
+      "sp_notificar_riesgo": "Walks the at-risk grades of the period with a cursor and creates a notification for each teacher, without repeating existing ones. Returns how many it created.",
+      "sp_matricular_estudiante": "Enrolls a student and writes the audit log in a single transaction. If anything fails (section full, already enrolled) it rolls back and nothing is left half done.",
+      "sp_guardar_notas_autorizadas": "Creates or corrects grades in a Closed period even if they are locked: the only one allowed to lift the trg_nota_bu trigger lock. It receives the grades as a JSON array, walks them with a cursor and saves them with their audit entries in a single transaction: if one fails, none is saved. The Grades screen uses it with the notas.editar_bloqueada permission. This form sends a single grade.",
+      "sp_retirar_matricula": "Withdraws an active enrollment in one transaction: changes its status, sets the record to Retirado if no other active enrollment remains and writes the audit log."
+    },
+    "triggers": {
+      "trg_nota_bi": {
+        "hace": "On inserting a grade, calculates its average and risk flag with fn_calcular_promedio, even if the writer does not send them.",
+        "prueba": "Record new grades in Grades: the average shown was calculated by the database."
+      },
+      "trg_nota_bu": {
+        "hace": "On changing a grade, recalculates average and risk, and rejects the change if the grade is locked and there is no special authorization.",
+        "prueba": "Change a grade in Grades and check the average; or change a locked grade from an SQL client: it is rejected. With the notas.editar_bloqueada permission, the Grades screen corrects it through sp_guardar_notas_autorizadas."
+      },
+      "trg_matricula_bi": {
+        "hace": "Rejects an active enrollment in a section that has no free seats.",
+        "prueba": "Run sp_matricular_estudiante on a full section: it answers ROLLBACK with «La sección no tiene cupos disponibles»."
+      },
+      "trg_estudiante_au": {
+        "hace": "Writes to the audit log any change of status or address made outside the application (SQL client or scripts).",
+        "prueba": "Change a student's address from MySQL Workbench and open the Audit log: the entry appears with origin «trigger»."
+      }
+    }
   },
   "portal": {
     "sinVincular": "Your account is not linked to a student record yet. Ask the Academic Office to link it.",

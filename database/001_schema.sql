@@ -2,8 +2,10 @@
 -- SCAD-INTESS - Esquema de Base de Datos
 -- Script: 001_schema.sql
 -- Motor:  MySQL 8.0+
--- Nota:   Solo estructura (tablas, FKs, indices)
--- Autor: Alex Cortez
+-- Nota:   Solo estructura (base, tablas, FKs, indices). 24 tablas.
+--         Orden de ejecucion: 001_schema, 002_vistas, 003_funciones,
+--         004_triggers, 005_procedimientos, 006_datos_iniciales.
+-- Autor:  Alexander Cortez
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS scad_intess
@@ -162,6 +164,7 @@ CREATE TABLE docente (
 
 CREATE TABLE estudiante (
   nie               INT UNSIGNED  NOT NULL,   -- Numero de Identificacion Escolar (MINED)
+  id_usuario        INT UNSIGNED  NULL,       -- cuenta del portal del estudiante (1:1, opcional)
   primer_nombre     VARCHAR(50)   NOT NULL,
   segundo_nombre    VARCHAR(50)   NULL,
   primer_apellido   VARCHAR(50)   NOT NULL,
@@ -173,8 +176,12 @@ CREATE TABLE estudiante (
   estado            ENUM('Activo','Inactivo','Retirado','Egresado') NOT NULL DEFAULT 'Activo',
   creado_en         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (nie),
+  UNIQUE KEY uq_estudiante_usuario (id_usuario),
   KEY idx_estudiante_apellido (primer_apellido, primer_nombre),
-  KEY idx_estudiante_estado (estado)
+  KEY idx_estudiante_estado (estado),
+  CONSTRAINT fk_estudiante_usuario
+    FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
+    ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE tutor (
@@ -375,9 +382,14 @@ CREATE TABLE incidencia (
   escalada_auto     BOOLEAN           NOT NULL DEFAULT FALSE,  -- 3ra leve -> Grave
   descripcion       TEXT              NOT NULL,
   resolucion        TEXT              NULL,      -- correctivos/acuerdos/compromisos
-  dui_reportante    CHAR(10)          NOT NULL,
-  dui_resolutor     CHAR(10)          NULL,      -- directivo (Grave/Muy Grave)
-  estado            ENUM('Abierta','En_Proceso','Resuelta','Apelada') NOT NULL DEFAULT 'Abierta',
+  -- Quien registra y quien resuelve se guardan como usuario: Coordinacion,
+  -- Direccion y Admin no tienen perfil docente. El DUI es opcional y solo
+  -- esta presente cuando ese usuario tiene perfil docente.
+  dui_reportante    CHAR(10)          NULL,
+  registrada_por    INT UNSIGNED      NULL,      -- usuario que registro
+  dui_resolutor     CHAR(10)          NULL,
+  resuelta_por      INT UNSIGNED      NULL,      -- usuario que atendio/resolvio
+  estado           ENUM('Abierta','En_Proceso','Resuelta','Apelada') NOT NULL DEFAULT 'Abierta',
   registrada_en     DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id_incidencia),
   KEY idx_incidencia_estudiante_periodo (nie, id_periodo, tipo_falta),
@@ -396,6 +408,12 @@ CREATE TABLE incidencia (
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_incidencia_resolutor
     FOREIGN KEY (dui_resolutor) REFERENCES docente (dui_docente)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_incidencia_registrada_por
+    FOREIGN KEY (registrada_por) REFERENCES usuario (id_usuario)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_incidencia_resuelta_por
+    FOREIGN KEY (resuelta_por) REFERENCES usuario (id_usuario)
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 

@@ -26,6 +26,16 @@ export const db =
     timezone: 'Z',
   });
 
+// Marca cada conexion nueva como "de la aplicacion". El trigger
+// trg_estudiante_au (004_triggers.sql) audita solo los cambios hechos fuera de
+// ella: los de la aplicacion ya los registra registrarAuditoria con el usuario
+// de la sesion. La consulta se encola antes de entregar la conexion.
+if (!globalForDb.dbPool) {
+  db.pool.on('connection', (conexion) => {
+    conexion.query('SET @scad_app = 1');
+  });
+}
+
 if (process.env.NODE_ENV !== 'production') globalForDb.dbPool = db;
 
 /**Obtiene una conexion exclusiva del pool e inicia una transaccion */

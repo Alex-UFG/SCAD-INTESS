@@ -224,6 +224,11 @@ export async function matricularEstudiante(data: MatriculaFormData): Promise<Res
     if (isDuplicateEntry(error)) {
       return { success: false, message: t('errors.yaMatriculado') };
     }
+    // trg_matricula_bi (004_triggers.sql) rechaza la matricula si la seccion
+    // se lleno: la base es la ultima barrera aunque la validacion de arriba pase
+    if ((error as { sqlState?: string }).sqlState === '45000') {
+      return { success: false, message: t('errors.capacidadMaxima') };
+    }
     console.error('Error matriculando estudiante:', error);
     return { success: false, message: t('errors.matricularError') };
   } finally {

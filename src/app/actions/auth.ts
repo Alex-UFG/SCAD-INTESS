@@ -11,7 +11,7 @@ import { registrarAuditoria } from '@/lib/audit';
 import { getPreferences, savePreference } from '@/lib/preferences';
 import { isLocale, LOCALE_COOKIE, LOCALE_CHOSEN_COOKIE } from '@/i18n/config';
 
-// Rol por defecto para solicitudes de acceso (5 = Docente en 002_seed.sql);
+// Rol por defecto para solicitudes de acceso (5 = Docente en 006_datos_iniciales.sql);
 // un Admin aprueba la cuenta (estado -> 'Activo') y ajusta el rol definitivo.
 const DEFAULT_ROL = 5;
 

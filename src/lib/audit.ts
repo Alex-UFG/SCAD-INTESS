@@ -14,7 +14,8 @@ interface RegistroAuditoria {
 
 export type Ejecutor = Pick<Pool, 'execute'> | Pick<PoolConnection, 'execute'>;
 
-async function ipCliente(): Promise<string> {
+/**IP del cliente de la peticion en curso; la usan la bitacora y los procedimientos que la registran */
+export async function ipCliente(): Promise<string> {
   try {
     const hdrs = await headers();
     return (

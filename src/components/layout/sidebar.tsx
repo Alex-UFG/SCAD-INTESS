@@ -352,6 +352,19 @@ const SECTIONS: MenuSection[] = [
         ),
       },
       {
+        // Consola de vistas, funciones, procedimientos y triggers (scripts 002 a 005)
+        key: 'baseDatos',
+        href: '/dashboard/base-datos',
+        roles: [1],
+        icon: (
+          <Icon>
+            <ellipse cx="12" cy="6" rx="8" ry="3" />
+            <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" />
+            <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+          </Icon>
+        ),
+      },
+      {
         key: 'auditoria',
         href: '/dashboard/auditoria',
         permiso: 'auditoria.ver',

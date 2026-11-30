@@ -39,12 +39,22 @@ Con MySQL corriendo, ejecutar los scripts en orden desde la carpeta `database/`:
 ```bash
 cd database
 mysql -u root -p < 001_schema.sql
-mysql -u root -p < 002_seed.sql
-mysql -u root -p < 003_disciplina_registrada_por.sql
-mysql -u root -p < 004_rol_estudiante.sql
+mysql -u root -p < 002_vistas.sql
+mysql -u root -p < 003_funciones.sql
+mysql -u root -p < 004_triggers.sql
+mysql -u root -p < 005_procedimientos.sql
+mysql -u root -p < 006_datos_iniciales.sql
 ```
 
-Esto crea la base `scad_intess` con 24 tablas y los datos estructurales: 6 roles, 25 permisos, 4 especialidades, el ciclo escolar con sus trimestres y el usuario administrador inicial.
+En Windows, `run.bat` los ejecuta en ese orden. Como alternativa, `script_bd_completo.sql` reúne los seis en un solo archivo.
+
+Esto crea la base `scad_intess` con 24 tablas, 5 vistas, 4 funciones, 4 triggers, 7 procedimientos y los datos iniciales: 6 roles, 25 permisos, 4 especialidades, el ciclo escolar con sus trimestres y el usuario administrador.
+
+Notas según el servidor:
+
+- Los scripts `003`, `004` y `005` usan `DELIMITER`: hay que ejecutarlos con el cliente `mysql` o con MySQL Workbench, no con un editor web.
+- En Azure Database for MySQL, activar antes el parámetro `log_bin_trust_function_creators` (Server parameters → `ON`); sin él, las funciones y los triggers fallan con el error 1419.
+- TiDB no admite funciones, triggers ni procedimientos almacenados: ahí solo se pueden ejecutar `001`, `002` y `006`. La aplicación funciona, pero el promedio de las notas lo calcula solo el código y la pantalla "Objetos de la base" muestra únicamente las vistas.
 
 **3. Variables de entorno**
 
@@ -90,17 +100,34 @@ Cambiar la contraseña en el primer inicio de sesión.
 
 ```
 database/
-├── 001_schema.sql   # 24 tablas, FKs e índices
-├── 002_seed.sql     # roles, permisos, catálogos, admin inicial
-├── 003_disciplina_registrada_por.sql  # incidencia: usuario que registra/resuelve
-├── 004_rol_estudiante.sql             # rol Estudiante y vínculo estudiante-usuario
-└── run.bat          # ejecuta todo en orden (Windows)
+├── 001_schema.sql            # CREATE DATABASE y las 24 tablas con sus FKs e índices
+├── 002_vistas.sql            # 5 vistas con cálculos y agregados
+├── 003_funciones.sql         # 4 funciones almacenadas (solo MySQL)
+├── 004_triggers.sql          # 4 triggers (solo MySQL)
+├── 005_procedimientos.sql    # 7 procedimientos: 2 simples, 2 con cursores, 3 con transacciones (solo MySQL)
+├── 006_datos_iniciales.sql   # roles, permisos, catálogos y administrador inicial
+├── script_bd_completo.sql    # los seis scripts anteriores en un solo archivo
+├── datos_prueba.sql          # opcional: materias, docentes, cargas, notas, asistencia e incidencias de prueba
+└── run.bat                   # ejecuta los scripts numerados en orden (Windows)
 ```
+
+Qué contiene cada script de objetos:
+
+| Script | Objetos |
+|---|---|
+| `002_vistas.sql` | `vw_ocupacion_secciones`, `vw_rendimiento_estudiante`, `vw_resumen_asistencia`, `vw_carga_docente`, `vw_estudiantes_matriculados` |
+| `003_funciones.sql` | `fn_calcular_promedio`, `fn_cupos_disponibles`, `fn_nombre_estudiante`, `fn_porcentaje_asistencia` |
+| `004_triggers.sql` | `trg_nota_bi`, `trg_nota_bu`, `trg_matricula_bi`, `trg_estudiante_au` |
+| `005_procedimientos.sql` | Simples: `sp_boleta_estudiante`, `sp_registrar_nota`. Con cursores: `sp_notificar_riesgo`, `sp_reporte_secciones`. Con transacciones: `sp_matricular_estudiante`, `sp_retirar_matricula`, `sp_guardar_notas_autorizadas` (transacción y cursor) |
+
+`datos_prueba.sql` no forma parte del esquema: es solo para desarrollo y demos. Completa lo que falte a partir del ciclo Activo y sus matrículas, y se puede ejecutar varias veces sin duplicar datos.
 
 Reglas:
 
-- Los scripts ya mergeados son **inmutables**: un cambio de esquema se agrega como nuevo script (`003_alter_x.sql`), nunca editando los anteriores.
-- Para recrear la base desde cero: `DROP DATABASE scad_intess;` y volver a correr los scripts en orden.
+- `001_schema.sql` describe la estructura completa y vigente. Para recrear la base desde cero: `DROP DATABASE scad_intess;` y volver a correr los scripts en orden.
+- Un cambio de estructura sobre una base que ya tiene datos se aplica con un `ALTER TABLE` y, en el mismo commit, se refleja en `001_schema.sql`.
+- Los scripts `002` a `005` se pueden volver a ejecutar sobre una base existente (`CREATE OR REPLACE` / `DROP ... IF EXISTS`): así se actualiza un objeto.
+- Al cambiar cualquier script numerado hay que regenerar `script_bd_completo.sql`.
 
 ## Estructura del proyecto
 
@@ -122,4 +149,5 @@ Reglas:
 - **Registro Disciplinario** — incidencias Leve/Grave/Muy Grave, escalamiento automático (3 leves → Grave), citaciones a tutores, evidencias
 - **Reportes** — boleta de calificaciones (REP-01), certificado conductual (REP-02), constancia de matrícula (REP-03), consolidado gerencial
 - **Portal del estudiante** — el rol Estudiante consulta solo su expediente, notas y asistencia. No tiene permisos: los datos se filtran por el NIE vinculado a su usuario. La cuenta se crea desde el expediente del estudiante (requiere `usuarios.crear`)
+- **Objetos de la base** — vistas, funciones, procedimientos y triggers (scripts 002 a 005). Los triggers de `nota` calculan promedio y riesgo y protegen las notas bloqueadas (solo `sp_guardar_notas_autorizadas` puede corregirlas); el de `matricula` impide exceder el cupo. La pantalla "Objetos de la base" (solo Admin) consulta las vistas y ejecuta funciones y procedimientos. Requieren MySQL: en TiDB solo funcionan las vistas
 - **Auditoría** — bitácora inmutable de toda acción (usuario, datos antes/después, IP)
