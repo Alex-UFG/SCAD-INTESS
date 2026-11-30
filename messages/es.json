@@ -22,6 +22,7 @@
     "tabla": {
       "buscar": "Buscar…",
       "empty": "Sin registros.",
+      "sinCoincidencias": "Ningún resultado coincide con «{busqueda}».",
       "anterior": "Anterior",
       "siguiente": "Siguiente",
       "pagina": "Página {page} de {total}",

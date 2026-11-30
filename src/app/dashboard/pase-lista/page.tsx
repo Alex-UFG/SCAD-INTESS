@@ -53,7 +53,7 @@ export default async function PaseListaPage({ searchParams }: { searchParams: Pr
               <option value="" disabled>{t('seleccioneCarga')}</option>
               {cargas.map((c) => (
                 <option key={c.id_carga} value={c.id_carga}>
-                  {c.materia} — {c.grado}° {c.seccion}{esDocente ? '' : ` (${c.docente})`}
+                  {c.materia} — {c.grado}° {c.seccion} · {c.especialidad}{esDocente ? '' : ` (${c.docente})`}
                 </option>
               ))}
             </select>
@@ -72,7 +72,7 @@ export default async function PaseListaPage({ searchParams }: { searchParams: Pr
       {paseLista && (
         <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-sm font-semibold text-intess-dark dark:text-slate-100">
-            {paseLista.carga.materia} — {paseLista.carga.grado}° {paseLista.carga.seccion} · {paseLista.fecha}
+            {paseLista.carga.materia} — {paseLista.carga.grado}° {paseLista.carga.seccion} · {paseLista.carga.especialidad} · {paseLista.fecha}
           </h2>
           <Lista key={`${paseLista.carga.id_carga}-${paseLista.fecha}`} paseLista={paseLista} />
         </section>

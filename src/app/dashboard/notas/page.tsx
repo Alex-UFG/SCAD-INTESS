@@ -48,7 +48,7 @@ export default async function NotasPage({ searchParams }: { searchParams: Promis
               <option value="" disabled>{t('seleccioneCarga')}</option>
               {cargas.map((c) => (
                 <option key={c.id_carga} value={c.id_carga}>
-                  {c.materia} — {c.grado}° {c.seccion}{esDocente ? '' : ` (${c.docente})`}
+                  {c.materia} — {c.grado}° {c.seccion} · {c.especialidad}{esDocente ? '' : ` (${c.docente})`}
                 </option>
               ))}
             </select>
@@ -74,7 +74,7 @@ export default async function NotasPage({ searchParams }: { searchParams: Promis
         <section className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-intess-dark dark:text-slate-100">
-              {planilla.carga.materia} — {planilla.carga.grado}° {planilla.carga.seccion} · {tCiclos('periodoN', { numero: planilla.periodo.numero })}
+              {planilla.carga.materia} — {planilla.carga.grado}° {planilla.carga.seccion} · {planilla.carga.especialidad} · {tCiclos('periodoN', { numero: planilla.periodo.numero })}
             </h2>
             <Badge tono={TONO_PERIODO[planilla.periodo.estado]}>{tCiclos(`estadosPeriodo.${planilla.periodo.estado}`)}</Badge>
           </div>

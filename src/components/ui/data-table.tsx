@@ -192,7 +192,8 @@ export function DataTable<T>({
             {visibles.length === 0 && (
               <tr>
                 <td colSpan={columns.length} className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                  {emptyMessage ?? t('empty')}
+                  {/* la tabla tiene filas pero la busqueda las descarto todas: no es lo mismo que estar vacia */}
+                  {rows.length > 0 && query.trim() ? t('sinCoincidencias', { busqueda: query.trim() }) : (emptyMessage ?? t('empty'))}
                 </td>
               </tr>
             )}
