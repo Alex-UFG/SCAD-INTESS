@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { avisarNavegacion } from '@/lib/navegacion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTheme } from 'next-themes';
@@ -151,6 +152,7 @@ export function AuthSwap() {
       } else if (result.theme) {
         setTheme(result.theme);
       }
+      avisarNavegacion();
       router.push('/dashboard');
       router.refresh();
       return;

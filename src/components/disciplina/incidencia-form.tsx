@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { avisarNavegacion } from '@/lib/navegacion';
 import { useTranslations } from 'next-intl';
 import { registrarIncidencia } from '@/app/actions/incidencias';
 import { LEVES_PARA_ESCALAR, TIPOS_FALTA } from '@/lib/disciplina';
@@ -33,7 +34,10 @@ export function IncidenciaForm({ estudiantes, nieInicial, hoy }: Props) {
   // Envio manual (useFormAction): con <form action> React reinicia el formulario y un error borraria la descripcion
   const { state, pending, onSubmit } = useFormAction(registrarIncidencia, {
     onSuccess: (r) => {
-      if (r.id) router.push(`/dashboard/incidencias/${r.id}`);
+      if (r.id) {
+        avisarNavegacion();
+        router.push(`/dashboard/incidencias/${r.id}`);
+      }
     },
   });
 

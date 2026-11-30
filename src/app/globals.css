@@ -45,6 +45,34 @@
   --color-foreground: var(--foreground);
 }
 
+/* Barra de progreso de navegacion (components/layout/barra-navegacion.tsx).
+   Espera 120 ms antes de mostrarse: una pagina que carga al instante no parpadea. */
+@keyframes scad-progreso {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
+@keyframes scad-aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.barra-navegacion {
+  opacity: 0;
+  animation: scad-aparecer 150ms ease-out 120ms forwards;
+}
+
+.barra-navegacion-tramo {
+  animation: scad-progreso 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-navegacion-tramo {
+    width: 100%;
+    animation: none;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

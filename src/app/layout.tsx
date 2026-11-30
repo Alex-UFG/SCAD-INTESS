@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
@@ -7,6 +8,7 @@ import { auth } from '@/auth';
 import { Providers } from '@/components/providers';
 import { contarNoLeidas } from '@/app/actions/notificaciones';
 import { AppHeader } from '@/components/layout/app-header';
+import { BarraNavegacion } from '@/components/layout/barra-navegacion';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -36,6 +38,10 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
           <Providers>
+            {/* useSearchParams exige un limite de Suspense */}
+            <Suspense fallback={null}>
+              <BarraNavegacion />
+            </Suspense>
             <AppHeader
               locale={locale}
               isAuthenticated={Boolean(session)}

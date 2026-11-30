@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { createEstudianteSchema, estudianteSchema, EstudianteFormData } from '@/lib/validations/estudiante';
 import { crearEstudiante, editarEstudiante } from '@/app/actions/estudiantes';
 import { useRouter } from 'next/navigation';
+import { avisarNavegacion } from '@/lib/navegacion';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { FormField, ServerErrorBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
@@ -43,6 +44,7 @@ export function EstudianteForm({ nie, defaultValues }: EstudianteFormProps) {
 
     if (result.success) {
       toast.success(t(esEdicion ? 'actualizado' : 'creado'));
+      avisarNavegacion();
       router.push(esEdicion ? `/dashboard/estudiantes/${nie}` : '/dashboard/estudiantes');
       router.refresh();
     } else {

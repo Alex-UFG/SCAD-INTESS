@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { buttonClass } from '@/components/ui/button';
 import { inputSmClass } from '@/components/ui/form-field';
+import { avisarNavegacion } from '@/lib/navegacion';
 
 export type SortDir = 'asc' | 'desc';
 
@@ -170,6 +171,7 @@ export function DataTable<T>({
                         if ((e.target as HTMLElement).closest(INTERACTIVOS)) return;
                         // el doble clic selecciona la palabra bajo el cursor
                         window.getSelection()?.removeAllRanges();
+                        avisarNavegacion();
                         router.push(href);
                       }
                     : undefined

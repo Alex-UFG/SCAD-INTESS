@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { createTutorSchema, TutorFormData } from '@/lib/validations/tutor';
 import { crearTutor, editarTutor } from '@/app/actions/tutores';
 import { useRouter } from 'next/navigation';
+import { avisarNavegacion } from '@/lib/navegacion';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { FormField, ServerErrorBanner, inputClass, submitButtonClass } from '@/components/ui/form-field';
@@ -37,6 +38,7 @@ export function TutorForm({ dui, defaultValues }: TutorFormProps) {
 
     if (result.success) {
       toast.success(t(esEdicion ? 'actualizado' : 'creado'));
+      avisarNavegacion();
       router.push(esEdicion ? `/dashboard/tutores/${dui}` : '/dashboard/tutores');
       router.refresh();
     } else {
