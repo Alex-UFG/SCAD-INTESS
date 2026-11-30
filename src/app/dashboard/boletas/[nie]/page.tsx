@@ -74,7 +74,7 @@ export default async function BoletaPage({ params, searchParams }: { params: Pro
         />
       </div>
 
-      <article className="mt-6 rounded-xl border border-slate-200 bg-white p-10 text-sm leading-relaxed text-black print:mt-0 print:rounded-none print:border-0 print:p-0">
+      <article className="mt-6 rounded-xl border border-slate-200 bg-white p-5 text-sm sm:p-10 leading-relaxed text-black print:mt-0 print:rounded-none print:border-0 print:p-0">
         <header className="border-b border-slate-300 pb-4 text-center">
           <p className="text-base font-bold uppercase tracking-wide">{t('doc.institucion')}</p>
           <p className="text-xs text-slate-600">{tUi('lema')}</p>
@@ -92,7 +92,8 @@ export default async function BoletaPage({ params, searchParams }: { params: Pro
           ))}
         </dl>
 
-        <table className="mt-6 w-full text-left">
+        <div className="mt-6 overflow-x-auto print:overflow-visible">
+        <table className="w-full min-w-104 text-left">
           <thead>
             <tr className="border-y border-slate-300 text-xs uppercase text-slate-600">
               {columnas.map((c, i) => (
@@ -118,8 +119,9 @@ export default async function BoletaPage({ params, searchParams }: { params: Pro
             )}
           </tbody>
         </table>
+        </div>
 
-        <div className="mt-16 grid grid-cols-2 gap-10 text-center text-xs">
+        <div className="mt-16 grid grid-cols-2 gap-6 text-center text-xs sm:gap-10">
           <div>
             <div className="border-t border-black pt-2">{t('doc.firmaDocente')}</div>
           </div>

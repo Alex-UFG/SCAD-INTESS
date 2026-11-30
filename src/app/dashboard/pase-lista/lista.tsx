@@ -40,9 +40,12 @@ export function Lista({ paseLista }: { paseLista: PaseLista }) {
         {filas.map((f) => (
           <li key={f.nie} className="space-y-2 py-3">
             <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{f.nombre}</p>
-            <div role="radiogroup" aria-label={f.nombre} className="flex flex-wrap gap-x-5 gap-y-1">
+            <div role="radiogroup" aria-label={f.nombre} className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-1">
               {ESTADOS_ASISTENCIA.map((e) => (
-                <label key={e} className="flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-300">
+                <label
+                  key={e}
+                  className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700 has-checked:border-intess has-checked:bg-intess/5 dark:border-slate-700 dark:text-slate-300 dark:has-checked:border-intess-accent dark:has-checked:bg-intess-accent/10 sm:gap-1.5 sm:rounded-none sm:border-0 sm:p-0 sm:has-checked:bg-transparent dark:sm:has-checked:bg-transparent"
+                >
                   <input
                     type="radio"
                     name={`estado[${f.nie}]`}

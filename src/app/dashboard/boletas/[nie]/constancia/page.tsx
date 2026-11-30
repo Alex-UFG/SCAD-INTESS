@@ -65,7 +65,7 @@ export default async function ConstanciaPage({ params, searchParams }: { params:
         />
       </div>
 
-      <article className="mt-6 rounded-xl border border-slate-200 bg-white p-10 text-sm leading-relaxed text-black print:mt-0 print:rounded-none print:border-0 print:p-0">
+      <article className="mt-6 rounded-xl border border-slate-200 bg-white p-5 text-sm sm:p-10 leading-relaxed text-black print:mt-0 print:rounded-none print:border-0 print:p-0">
         <header className="border-b border-slate-300 pb-4 text-center">
           <p className="text-base font-bold uppercase tracking-wide">{t('doc.institucion')}</p>
           <p className="text-xs text-slate-600">{tUi('lema')}</p>
@@ -93,7 +93,7 @@ export default async function ConstanciaPage({ params, searchParams }: { params:
 
         <p className="mt-6">{t('doc.constanciaCierre')}</p>
 
-        <div className="mt-16 grid grid-cols-2 gap-10 text-center text-xs">
+        <div className="mt-16 grid grid-cols-2 gap-6 text-center text-xs sm:gap-10">
           <div />
           <div>
             <div className="border-t border-black pt-2">{t('doc.firmaDireccion')}</div>
