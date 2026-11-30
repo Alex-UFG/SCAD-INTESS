@@ -80,13 +80,16 @@
       "miAsistencia": "My attendance"
     }
   },
-  "placeholder": {
-    "title": "Module under construction",
-    "texto": "This section will be available soon. The data structure already exists in the database."
+  "noEncontrada": {
+    "codigo": "Error 404",
+    "title": "We couldn't find this page",
+    "texto": "The address doesn't exist or the record you are looking for is no longer available. Check the link or go back to the dashboard.",
+    "inicio": "Back to the dashboard"
   },
   "dash": {
     "bienvenida": "Welcome, {name}",
-    "subtitle": "Overview of the 2026 school year",
+    "subtitle": "Overview of the {anio} school year",
+    "subtitleSinCiclo": "Overview · there is no active school year",
     "indicadores": {
       "estudiantes": "Students",
       "docentes": "Teachers",

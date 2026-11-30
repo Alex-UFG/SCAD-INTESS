@@ -66,7 +66,7 @@ export default async function DashboardPage() {
   ]);
 
   // getIncidencias respeta el alcance: sin disciplina.ver solo trae las que registro el usuario
-  const [estudiantes, docentes, matriculas, incidencias, roles, asistencia, disciplina, listaIncidencias, cupos] =
+  const [estudiantes, docentes, matriculas, incidencias, roles, asistencia, disciplina, listaIncidencias, cupos, cicloActivo] =
     await Promise.all([
       contar('estudiante'),
       contar('docente'),
@@ -81,12 +81,15 @@ export default async function DashboardPage() {
       accesoDisciplina(),
       getIncidencias(),
       reporteCupos(),
+      db
+        .query<RowDataPacket[]>("SELECT anio FROM ciclo_escolar WHERE estado = 'Activo' LIMIT 1")
+        .then(([r]) => r[0] as { anio: number } | undefined),
     ]);
   const recientes = listaIncidencias.slice(0, INCIDENCIAS_RECIENTES);
 
   const stats = [
     { key: 'estudiantes', value: estudiantes, href: '/dashboard/estudiantes' },
-    { key: 'docentes', value: docentes, href: '/dashboard/usuarios' },
+    { key: 'docentes', value: docentes, href: '/dashboard/docentes' },
     { key: 'matriculas', value: matriculas, href: '/dashboard/matriculas' },
     { key: 'incidencias', value: incidencias, href: '/dashboard/incidencias' },
   ];
@@ -94,7 +97,7 @@ export default async function DashboardPage() {
   const accesos = [
     { key: 'paseLista', href: '/dashboard/pase-lista' },
     { key: 'notas', href: '/dashboard/notas' },
-    { key: 'incidencia', href: '/dashboard/incidencias' },
+    { key: 'incidencia', href: '/dashboard/incidencias/nueva' },
     { key: 'reportes', href: '/dashboard/reportes' },
   ];
 
@@ -112,7 +115,7 @@ export default async function DashboardPage() {
           {t('bienvenida', { name: session.user.name ?? session.user.email ?? '' })}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {roles[0]?.nombre} · {t('subtitle')}
+          {roles[0]?.nombre} · {cicloActivo ? t('subtitle', { anio: String(cicloActivo.anio) }) : t('subtitleSinCiclo')}
         </p>
 
         {/* Indicadores */}

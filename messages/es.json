@@ -80,13 +80,16 @@
       "miAsistencia": "Mi asistencia"
     }
   },
-  "placeholder": {
-    "title": "Módulo en construcción",
-    "texto": "Esta sección estará disponible próximamente. La estructura de datos ya existe en la base de datos."
+  "noEncontrada": {
+    "codigo": "Error 404",
+    "title": "No encontramos esta página",
+    "texto": "La dirección no existe o el registro que buscas ya no está disponible. Revisa el enlace o vuelve al panel.",
+    "inicio": "Volver al panel principal"
   },
   "dash": {
     "bienvenida": "Bienvenido, {name}",
-    "subtitle": "Resumen general del ciclo escolar 2026",
+    "subtitle": "Resumen general del ciclo escolar {anio}",
+    "subtitleSinCiclo": "Resumen general · no hay un ciclo escolar activo",
     "indicadores": {
       "estudiantes": "Estudiantes",
       "docentes": "Docentes",
