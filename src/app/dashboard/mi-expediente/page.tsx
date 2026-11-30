@@ -33,6 +33,9 @@ export default async function MiExpedientePage() {
     { label: tEst('fechaNacimiento'), value: formatFecha(expediente.fecha_nacimiento, locale) },
     { label: tEst('genero'), value: tEst(`generos.${expediente.genero}`) },
     { label: tEst('direccion'), value: expediente.direccion || '—' },
+    ...(expediente.asistencia
+      ? [{ label: tEst('asistenciaCiclo', { anio: expediente.asistencia.anio }), value: expediente.asistencia.porcentaje === null ? '—' : `${expediente.asistencia.porcentaje}%` }]
+      : []),
   ];
   const card = 'rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900';
   const h2 = 'mb-4 border-b pb-2 text-lg font-semibold text-slate-800 dark:border-slate-800 dark:text-slate-100';

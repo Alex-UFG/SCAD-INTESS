@@ -77,8 +77,7 @@
       "miPerfilDocente": "Mi perfil docente",
       "miExpediente": "Mi expediente",
       "misNotas": "Mis notas",
-      "miAsistencia": "Mi asistencia",
-      "baseDatos": "Objetos de la base"
+      "miAsistencia": "Mi asistencia"
     }
   },
   "placeholder": {
@@ -107,7 +106,14 @@
       "reportes": "Generar reporte"
     },
     "incidenciasTitle": "Incidencias recientes",
-    "incidenciasEmpty": "Sin incidencias registradas. Las más recientes aparecerán aquí."
+    "incidenciasVerTodas": "Ver las {total}",
+    "incidenciasEmpty": "Sin incidencias registradas. Las más recientes aparecerán aquí.",
+    "cuposTitle": "Cupos por sección",
+    "cuposVerSecciones": "Ver secciones",
+    "cuposColSeccion": "Sección",
+    "cuposColMatriculados": "Matriculados",
+    "cuposColLibres": "Cupos libres",
+    "cuposColEstado": "Estado"
   },
   "usuarios": {
     "title": "Usuarios y solicitudes",
@@ -263,7 +269,12 @@
     "vigentesAviso": "{vigentes} estudiante(s) matriculado(s): la capacidad no puede ser menor.",
     "colOcupacion": "Matriculados / Capacidad",
     "actualizada": "Sección actualizada.",
-    "colAcciones": "Acciones"
+    "colAcciones": "Acciones",
+    "cupo": {
+      "llena": "Llena",
+      "casiLlena": "Casi llena",
+      "disponible": "Disponible"
+    }
   },
   "estudiantes": {
     "title": "Estudiantes",
@@ -364,7 +375,8 @@
         "yaTieneAcceso": "El estudiante ya tiene una cuenta vinculada.",
         "correoEnUso": "Ese correo ya pertenece a otra cuenta que no se puede vincular."
       }
-    }
+    },
+    "asistenciaCiclo": "Asistencia del ciclo {anio}"
   },
   "tutores": {
     "title": "Tutores y encargados",
@@ -519,7 +531,8 @@
     "seccionDestino": "Sección destino",
     "retirada": "Matrícula retirada.",
     "trasladada": "Traslado realizado.",
-    "matriculada": "Matrícula registrada."
+    "matriculada": "Matrícula registrada.",
+    "colEdad": "Edad"
   },
   "cuenta": {
     "title": "Mi cuenta",
@@ -688,7 +701,14 @@
       "constanciaCuerpo": "Por medio de la presente se hace constar que el estudiante <b>{nombre}</b>, con Número de Identificación Estudiantil (NIE) <b>{nie}</b>, registra matrícula vigente en esta institución para el ciclo escolar <b>{anio}</b>.",
       "constanciaCierre": "Se extiende la presente constancia a solicitud de la parte interesada, para los usos que estime convenientes.",
       "firmaDocente": "Firma del docente",
-      "firmaDireccion": "Firma de Dirección"
+      "firmaDireccion": "Firma de Dirección",
+      "promedioGeneral": "Promedio general",
+      "situacion": "Situación"
+    },
+    "situaciones": {
+      "sinNotas": "Sin notas",
+      "enRiesgo": "En riesgo académico",
+      "aprobado": "Aprobado"
     }
   },
   "reportes": {
@@ -998,88 +1018,6 @@
     "colObservacion": "Observación",
     "emptyDetalle": "Este estudiante no tiene registros de asistencia en el ciclo."
   },
-  "baseDatos": {
-    "title": "Objetos de la base de datos",
-    "subtitle": "Vistas, funciones, procedimientos almacenados y triggers de SCAD-INTESS. Desde aquí se consultan y se ejecutan directamente contra la base.",
-    "invVistas": "Vistas",
-    "invFunciones": "Funciones",
-    "invProcedimientos": "Procedimientos",
-    "invTriggers": "Triggers",
-    "sinRutinas": "Esta base no tiene instaladas las funciones, los procedimientos o los triggers. Requieren MySQL: ejecuta los scripts 003, 004 y 005. TiDB solo admite las vistas.",
-    "vistasTitle": "Vistas",
-    "vistasTexto": "Consultas con cálculos y agregados que se leen como si fueran tablas. Elige una para ver su contenido actual.",
-    "limite": "Se muestran {filas} filas (máximo 200).",
-    "funcionesTitle": "Funciones almacenadas",
-    "funcionesTexto": "Reglas de cálculo que comparten los triggers, los procedimientos y los reportes. Ingresa los valores y la base devuelve el resultado.",
-    "procedimientosTitle": "Procedimientos almacenados",
-    "procedimientosTexto": "Operaciones completas que se ejecutan dentro de la base. Los que escriben datos dejan su rastro en Auditoría.",
-    "procSimples": "Simples",
-    "procCursores": "Con cursores",
-    "procTransacciones": "Con transacciones",
-    "triggersTitle": "Triggers",
-    "triggersTexto": "Reglas que la base aplica sola en cada inserción o cambio, sin importar quién escriba: la aplicación, un procedimiento o un cliente SQL.",
-    "instalado": "Instalado",
-    "noInstalado": "No instalado",
-    "comoVerlo": "Cómo verlo en el sistema",
-    "ejecutar": "Ejecutar",
-    "ejecutando": "Ejecutando…",
-    "resultado": "Resultado",
-    "sinFilas": "Sin filas.",
-    "error": "No se pudo ejecutar.",
-    "opcionPeriodo": "Período {numero} · {anio} ({estado})",
-    "campos": {
-      "nie": "NIE",
-      "seccion": "Sección",
-      "ciclo": "Ciclo",
-      "periodo": "Período",
-      "act1": "Actividad 1",
-      "act2": "Actividad 2",
-      "examen": "Examen (vacío = pendiente)",
-      "materia": "Código de materia",
-      "duiDocente": "DUI del docente",
-      "idMatricula": "Id de matrícula",
-      "motivo": "Motivo",
-      "observacion": "Observación"
-    },
-    "vistas": {
-      "vw_ocupacion_secciones": "Cupo de cada sección: matrículas vigentes, cupos libres, porcentaje de ocupación y su clasificación (LLENA, CASI LLENA o DISPONIBLE).",
-      "vw_rendimiento_estudiante": "Rendimiento de cada estudiante por período: materias, promedio general, nota más baja y más alta, materias en riesgo y situación.",
-      "vw_resumen_asistencia": "Asistencia de cada estudiante en su ciclo: clases registradas, desglose por estado, porcentaje y si está bajo el mínimo del 80 %.",
-      "vw_carga_docente": "Carga académica legible: docente, materia, sección y ciclo, con el número de estudiantes que atiende en cada una.",
-      "vw_estudiantes_matriculados": "Matrículas con el nombre completo y la edad del estudiante, su sección, especialidad y ciclo."
-    },
-    "objetos": {
-      "fn_calcular_promedio": "Promedio ponderado de una materia: Actividad 1 35 % + Actividad 2 35 % + Examen 30 %. Si falta una nota devuelve NULL (pendiente). La usan los triggers de la tabla nota.",
-      "fn_cupos_disponibles": "Cupos libres de una sección: capacidad máxima menos matrículas vigentes. La usan el trigger de matrícula y el reporte de secciones.",
-      "fn_nombre_estudiante": "Nombre completo de un estudiante a partir de su NIE. Devuelve «NO EXISTE» si el NIE no está registrado.",
-      "fn_porcentaje_asistencia": "Porcentaje de asistencia de un estudiante en un ciclo. Presente, Tardanza y Justificado cuentan como asistencia.",
-      "sp_boleta_estudiante": "Boleta de un estudiante en un período: sus notas por materia y su situación (APROBADO, EN RIESGO o PENDIENTE).",
-      "sp_registrar_nota": "Registra o corrige una nota solo si el período está Abierto. El promedio y el riesgo los calculan los triggers.",
-      "sp_reporte_secciones": "Recorre todas las secciones con un cursor, calcula sus cupos con fn_cupos_disponibles y arma el reporte en una tabla temporal.",
-      "sp_notificar_riesgo": "Recorre con un cursor las notas en riesgo del período y crea una notificación para el docente de cada una, sin repetir las ya emitidas. Devuelve cuántas creó.",
-      "sp_matricular_estudiante": "Matricula a un estudiante y registra la bitácora en una sola transacción. Si algo falla (cupo lleno, ya matriculado) hace ROLLBACK y no queda nada a medias.",
-      "sp_guardar_notas_autorizadas": "Crea o corrige notas de un período Cerrado aunque estén bloqueadas: es el único que puede levantar el bloqueo del trigger trg_nota_bu. Recibe las notas como un arreglo JSON, las recorre con un cursor y las guarda con su bitácora en una sola transacción: si una falla, no se guarda ninguna. Lo usa la pantalla Notas con el permiso notas.editar_bloqueada. Este formulario envía una sola nota.",
-      "sp_retirar_matricula": "Da de baja una matrícula vigente en una transacción: cambia su estado, pasa el expediente a Retirado si no conserva otra matrícula vigente y registra la bitácora."
-    },
-    "triggers": {
-      "trg_nota_bi": {
-        "hace": "Al insertar una nota, calcula su promedio y su riesgo académico con fn_calcular_promedio, aunque quien inserta no los envíe.",
-        "prueba": "Registra notas nuevas en Notas: el promedio que aparece lo calculó la base."
-      },
-      "trg_nota_bu": {
-        "hace": "Al modificar una nota, recalcula promedio y riesgo, y rechaza el cambio si la nota está bloqueada y no hay autorización especial.",
-        "prueba": "Cambia una nota en Notas y revisa el promedio; o cambia desde un cliente SQL una nota bloqueada: la rechaza. Con el permiso notas.editar_bloqueada, la pantalla Notas la corrige mediante sp_guardar_notas_autorizadas."
-      },
-      "trg_matricula_bi": {
-        "hace": "Rechaza una matrícula vigente en una sección que ya no tiene cupos.",
-        "prueba": "Ejecuta sp_matricular_estudiante en una sección llena: responde ROLLBACK con «La sección no tiene cupos disponibles»."
-      },
-      "trg_estudiante_au": {
-        "hace": "Registra en la bitácora los cambios de estado o dirección de un expediente hechos fuera de la aplicación (cliente SQL o scripts).",
-        "prueba": "Cambia la dirección de un estudiante desde MySQL Workbench y abre Auditoría: aparece el registro con origen «trigger»."
-      }
-    }
-  },
   "portal": {
     "sinVincular": "Tu cuenta aún no está vinculada a un expediente de estudiante. Acércate a Secretaría Académica para que la vinculen.",
     "sinMatriculas": "Aún no tienes matrículas registradas.",
@@ -1093,7 +1031,9 @@
     "sinPeriodos": "Este ciclo aún no tiene períodos evaluativos.",
     "asistenciaTitle": "Mi asistencia",
     "asistenciaUmbral": "La asistencia mínima esperada es {umbral}%. Las tardanzas y las ausencias justificadas cuentan como asistencia.",
-    "sinAsistencia": "No tienes registros de asistencia en este ciclo."
+    "sinAsistencia": "No tienes registros de asistencia en este ciclo.",
+    "promedioPeriodo": "Promedio del período: {promedio}",
+    "materiasEnRiesgo": "{total, plural, one {# materia en riesgo} other {# materias en riesgo}}"
   },
   "notificaciones": {
     "title": "Notificaciones",

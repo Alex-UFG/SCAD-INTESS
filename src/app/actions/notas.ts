@@ -3,11 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { errorComun } from '@/lib/mensajes';
-import type { ResultSetHeader, RowDataPacket } from 'mysql2';
+import type { RowDataPacket } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { db, getTransaction } from '@/lib/db';
 import { requirePermiso, tienePermiso, ROL_DOCENTE } from '@/lib/permisos';
 import { ipCliente, registrarAuditoria } from '@/lib/audit';
+import { salidaDeProcedimiento } from '@/lib/procedimientos';
 import { guardarNotasSchema } from '@/lib/validations/nota';
 import { ESTADOS_PERIODO } from '@/lib/validations/ciclo';
 import { CAMPOS_NOTA, HORAS_GRACIA_CIERRE, enRiesgo, promedioNota, type Notas } from '@/lib/notas';
@@ -131,35 +132,25 @@ export async function getPlanillaNotas(idCarga: number, idPeriodo: number): Prom
   };
 }
 
-/**TiDB no tiene procedimientos ni triggers: responde asi a cualquier CALL */
-const ERRNO_SIN_PROCEDIMIENTOS = 8108;
-
 /**
  * Guarda notas con autorizacion especial mediante el procedimiento
  * sp_guardar_notas_autorizadas (005_procedimientos.sql): es el unico que
  * puede levantar el bloqueo del trigger trg_nota_bu. El procedimiento abre su
  * propia transaccion, guarda todas las notas y su bitacora, o ninguna.
- *
- * Devuelve null si se guardaron, el motivo si la base las rechazo, o
- * 'sinProcedimientos' en un motor que no los admite (ahi tampoco hay trigger
- * que bloquee y se escribe por la via normal).
+ * Devuelve null si se guardaron o el motivo si la base las rechazo.
  */
 async function guardarConAutorizacion(
   connection: PoolConnection,
   n: { codMateria: string; idPeriodo: number; duiDocente: string; idUsuario: number; registros: (Notas & { nie: number })[] }
 ): Promise<string | null> {
   const notas = JSON.stringify(n.registros.map((r) => ({ nie: r.nie, act1: r.act1, act2: r.act2, examen: r.examen })));
-  try {
-    await connection.query('CALL sp_guardar_notas_autorizadas(?, ?, ?, ?, ?, ?, @mensaje)', [
-      n.codMateria, n.idPeriodo, n.duiDocente, n.idUsuario, await ipCliente(), notas,
-    ]);
-  } catch (error) {
-    if ((error as { errno?: number }).errno === ERRNO_SIN_PROCEDIMIENTOS) return 'sinProcedimientos';
-    throw error;
-  }
-  const [[salida]] = await connection.query<RowDataPacket[]>('SELECT @mensaje AS mensaje');
-  const mensaje = String(salida.mensaje ?? '');
-  return mensaje.startsWith('COMMIT') ? null : mensaje;
+  const { mensaje } = await salidaDeProcedimiento<{ mensaje: string | null }>(
+    'CALL sp_guardar_notas_autorizadas(?, ?, ?, ?, ?, ?, @mensaje)',
+    [n.codMateria, n.idPeriodo, n.duiDocente, n.idUsuario, await ipCliente(), notas],
+    ['mensaje'],
+    connection
+  );
+  return mensaje?.startsWith('COMMIT') ? null : (mensaje ?? '');
 }
 
 /**Campos: id_carga, id_periodo, act1[<nie>], act2[<nie>], examen[<nie>]. Solo se envian los estudiantes modificados */
@@ -243,11 +234,8 @@ export async function guardarNotas(_prev: ActionState, formData: FormData): Prom
         revalidatePath('/dashboard/boletas');
         return { success: true, message: t('guardadasEspecial', { total: d.registros.length }) };
       }
-      if (rechazo !== 'sinProcedimientos') {
-        console.error('sp_guardar_notas_autorizadas:', rechazo);
-        return { success: false, message: await errorComun('errorServidor') };
-      }
-      await connection.beginTransaction();
+      console.error('sp_guardar_notas_autorizadas:', rechazo);
+      return { success: false, message: await errorComun('errorServidor') };
     }
 
     for (const r of d.registros) {
@@ -256,17 +244,24 @@ export async function guardarNotas(_prev: ActionState, formData: FormData): Prom
       const promedio = promedioNota(r);
       const riesgo = enRiesgo(promedio);
       const previa = anterior.get(r.nie);
-      const [res] = await connection.execute<ResultSetHeader>(
-        `INSERT INTO nota (nie, cod_materia, id_periodo, nota_act1, nota_act2, nota_examen, promedio, riesgo_academico, dui_docente, bloqueada)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE nota_act1 = VALUES(nota_act1), nota_act2 = VALUES(nota_act2), nota_examen = VALUES(nota_examen),
-           promedio = VALUES(promedio), riesgo_academico = VALUES(riesgo_academico), bloqueada = VALUES(bloqueada)`,
-        [r.nie, carga.cod_materia, d.id_periodo, r.act1, r.act2, r.examen, promedio, riesgo, carga.dui_docente, regla.fuera]
+      // sp_registrar_nota (005_procedimientos.sql) comprueba que el periodo
+      // admita notas y hace la escritura. No abre transaccion: sigue en esta,
+      // asi las notas del formulario se guardan o se descartan juntas.
+      const guardada = await salidaDeProcedimiento<{ id: number | null; mensaje: string | null }>(
+        'CALL sp_registrar_nota(?, ?, ?, ?, ?, ?, ?, @id, @mensaje)',
+        [r.nie, carga.cod_materia, d.id_periodo, r.act1, r.act2, r.examen, carga.dui_docente],
+        ['id', 'mensaje'],
+        connection
       );
+      if (guardada.id === null) {
+        await connection.rollback();
+        console.error('sp_registrar_nota:', guardada.mensaje);
+        return { success: false, message: t('errors.fueraDePlazo') };
+      }
       await registrarAuditoria(connection, {
         idUsuario: Number(session.user.id),
         tabla: 'nota',
-        idRegistro: previa?.id_nota ?? res.insertId,
+        idRegistro: previa?.id_nota ?? guardada.id,
         accion: previa ? 'UPDATE' : 'INSERT',
         datosAnteriores: previa
           ? {

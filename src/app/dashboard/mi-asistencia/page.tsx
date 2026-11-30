@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { getMiAsistencia, getMisMatriculas } from '@/app/actions/portal';
+import { getMiAsistencia, getMiResumenAsistencia, getMisMatriculas } from '@/app/actions/portal';
 import { requireSession } from '@/lib/session';
 import { ROL_ESTUDIANTE } from '@/lib/roles';
 import { formatFecha } from '@/lib/format';
-import { UMBRAL_INASISTENCIA, porcentajeAsistencia, type EstadoAsistencia } from '@/lib/asistencia';
+import { UMBRAL_INASISTENCIA, type EstadoAsistencia } from '@/lib/asistencia';
 import { Badge, type Tono } from '@/components/ui/badge';
 import { RowsTable, type RowsTableRow } from '@/components/ui/rows-table';
 import { PortalAviso } from '@/components/portal/portal-aviso';
@@ -36,17 +36,16 @@ export default async function MiAsistenciaPage({ searchParams }: { searchParams:
   const matricula = elegirMatricula(matriculas, sp.ciclo);
   if (!matricula) return <PortalAviso title={t('asistenciaTitle')} texto={t('sinMatriculas')} />;
 
-  const detalle = await getMiAsistencia(matricula.id_ciclo);
-  const cuenta = (estado: EstadoAsistencia) => detalle.filter((d) => d.estado === estado).length;
-  const totales = { presentes: cuenta('Presente'), tardanzas: cuenta('Tardanza'), justificados: cuenta('Justificado'), total: detalle.length };
-  const porcentaje = porcentajeAsistencia(totales);
+  // los totales y el porcentaje los calcula vw_resumen_asistencia
+  const [detalle, totales] = await Promise.all([getMiAsistencia(matricula.id_ciclo), getMiResumenAsistencia(matricula.id_ciclo)]);
+  const porcentaje = totales?.porcentaje ?? null;
 
   const resumen = [
-    { label: tAsis('colTotal'), value: totales.total },
-    { label: tAsis('colPresentes'), value: totales.presentes },
-    { label: tAsis('colAusentes'), value: cuenta('Ausente') },
-    { label: tAsis('colTardanzas'), value: totales.tardanzas },
-    { label: tAsis('colJustificados'), value: totales.justificados },
+    { label: tAsis('colTotal'), value: totales?.clases ?? 0 },
+    { label: tAsis('colPresentes'), value: totales?.presentes ?? 0 },
+    { label: tAsis('colAusentes'), value: totales?.ausentes ?? 0 },
+    { label: tAsis('colTardanzas'), value: totales?.tardanzas ?? 0 },
+    { label: tAsis('colJustificados'), value: totales?.justificados ?? 0 },
   ];
 
   const rows: RowsTableRow[] = detalle.map((d, i) => ({

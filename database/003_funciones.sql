@@ -7,6 +7,13 @@
 --         cliente mysql o MySQL Workbench. Se puede volver a ejecutar.
 --         En servidores con registro binario (Azure) requiere el parametro
 --         log_bin_trust_function_creators = ON.
+--
+--         Quien las usa:
+--           fn_calcular_promedio      triggers de la tabla nota
+--           fn_cupos_disponibles      trigger de matricula y sp_reporte_secciones
+--           fn_nombre_estudiante      Incidencias, boleta y notificaciones de riesgo
+--           fn_porcentaje_asistencia  expediente del estudiante y su portal
+--           fn_periodo_admite_notas   sp_registrar_nota
 -- Autor:  Alexander Cortez
 -- ============================================================================
 
@@ -102,5 +109,43 @@ BEGIN
         RETURN NULL;
     END IF;
     RETURN ROUND(v_asistidas / v_total * 100, 2);
+END$$
+DELIMITER ;
+
+-- ----------------------------------------------------------------------------
+-- fn_periodo_admite_notas
+-- Indica si un periodo acepta el registro normal de notas: esta Abierto, o
+-- se cerro hace menos de 72 horas (plazo de correcciones). Devuelve 1 o 0;
+-- 0 tambien si el periodo no existe. La fecha de cierre se toma de la
+-- bitacora, del registro que paso el periodo a Cerrado.
+-- La usa sp_registrar_nota.
+-- ----------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS fn_periodo_admite_notas;
+DELIMITER $$
+CREATE FUNCTION fn_periodo_admite_notas(p_id_periodo SMALLINT UNSIGNED) RETURNS TINYINT
+    READS SQL DATA
+BEGIN
+    DECLARE v_estado VARCHAR(20) DEFAULT NULL;
+    DECLARE v_cierre DATETIME DEFAULT NULL;
+
+    SELECT estado INTO v_estado FROM periodo_evaluativo WHERE id_periodo = p_id_periodo;
+
+    IF v_estado = 'Abierto' THEN
+        RETURN 1;
+    END IF;
+    IF v_estado IS NULL OR v_estado <> 'Cerrado' THEN
+        RETURN 0;
+    END IF;
+
+    SELECT MAX(fecha_hora) INTO v_cierre
+      FROM log_auditoria
+     WHERE tabla_afectada = 'periodo_evaluativo' AND tipo_accion = 'UPDATE'
+       AND id_registro = CAST(p_id_periodo AS CHAR)
+       AND JSON_UNQUOTE(JSON_EXTRACT(datos_nuevos, '$.estado')) = 'Cerrado';
+
+    IF v_cierre IS NOT NULL AND TIMESTAMPDIFF(HOUR, v_cierre, NOW()) < 72 THEN
+        RETURN 1;
+    END IF;
+    RETURN 0;
 END$$
 DELIMITER ;

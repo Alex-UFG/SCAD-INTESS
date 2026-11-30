@@ -12,6 +12,7 @@ import { fechaIso } from '@/lib/format';
 import { requirePermiso } from '@/lib/permisos';
 import { registrarAuditoria } from '@/lib/audit';
 import { notificarPorPermiso } from '@/lib/notificaciones';
+import { salidaDeProcedimiento } from '@/lib/procedimientos';
 import { createCicloSchema, createPeriodoSchema, ESTADOS_CICLO, ESTADOS_PERIODO } from '@/lib/validations/ciclo';
 import type { ActionState } from '@/types/actions';
 
@@ -381,6 +382,10 @@ export async function cambiarEstadoPeriodo(_prev: ActionState, formData: FormDat
         referenciaTipo: 'periodo_evaluativo',
         referenciaId: id_periodo,
       });
+      // sp_notificar_riesgo (005_procedimientos.sql) recorre con un cursor las
+      // notas en riesgo del periodo y avisa al docente de cada una. No abre
+      // transaccion: queda dentro de esta.
+      await salidaDeProcedimiento<{ total: number | null }>('CALL sp_notificar_riesgo(?, @total)', [id_periodo], ['total'], connection);
     }
     await connection.commit();
     revalidatePath(`/dashboard/ciclos/${p.id_ciclo}`);

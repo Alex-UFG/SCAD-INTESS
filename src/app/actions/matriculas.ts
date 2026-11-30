@@ -2,14 +2,15 @@
 
 import { getTranslations } from 'next-intl/server';
 import { errorComun } from '@/lib/mensajes';
-import { db, getTransaction, isDuplicateEntry } from '@/lib/db';
-import { RowDataPacket, ResultSetHeader } from 'mysql2';
+import { db, getTransaction } from '@/lib/db';
+import { RowDataPacket } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { CicloEscolar, EstadoMatricula, MatriculaDetalle } from '@/types/academico';
 import { MatriculaFormData, matriculaSchema } from '@/lib/validations/matricula';
 import { exigirPersonal } from '@/lib/session';
 import { requirePermiso } from '@/lib/permisos';
-import { registrarAuditoria } from '@/lib/audit';
+import { ipCliente, registrarAuditoria } from '@/lib/audit';
+import { salidaDeProcedimiento } from '@/lib/procedimientos';
 import { revalidatePath } from 'next/cache';
 import type { ActionState } from '@/types/actions';
 import { z } from 'zod';
@@ -32,6 +33,8 @@ export interface MatriculaListado {
   ciclo_anio: number;
   fecha_matricula: Date;
   estado: EstadoMatricula;
+  /**Años cumplidos; la calcula la vista */
+  edad: number;
 }
 
 export async function getMatriculasPorEstudiante(nie: number): Promise<MatriculaDetalle[]> {
@@ -81,7 +84,7 @@ export async function getMatriculas(filtro: {
     condiciones.push('m.id_ciclo = ?');
     params.push(filtro.idCiclo);
   } else {
-    condiciones.push("c.estado = 'Activo'");
+    condiciones.push("m.ciclo_estado = 'Activo'");
   }
   if (filtro.idSeccion) {
     condiciones.push('m.id_seccion = ?');
@@ -92,17 +95,14 @@ export async function getMatriculas(filtro: {
     params.push(filtro.estado);
   }
 
+  // vw_estudiantes_matriculados (002_vistas.sql) resuelve las uniones y calcula la edad
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT m.id_matricula, m.nie, e.primer_nombre, e.segundo_nombre, e.primer_apellido, e.segundo_apellido,
-            m.id_seccion, s.nombre AS seccion_nombre, s.grado, esp.nombre AS especialidad_nombre,
-            m.id_ciclo, c.anio AS ciclo_anio, m.fecha_matricula, m.estado
-       FROM matricula m
-       INNER JOIN estudiante e ON e.nie = m.nie
-       INNER JOIN seccion s ON s.id_seccion = m.id_seccion
-       INNER JOIN especialidad esp ON esp.id_especialidad = s.id_especialidad
-       INNER JOIN ciclo_escolar c ON c.id_ciclo = m.id_ciclo
+    `SELECT m.id_matricula, m.nie, m.primer_nombre, m.segundo_nombre, m.primer_apellido, m.segundo_apellido, m.edad,
+            m.id_seccion, m.seccion_nombre, m.grado, m.especialidad_nombre,
+            m.id_ciclo, m.ciclo_anio, m.fecha_matricula, m.estado
+       FROM vw_estudiantes_matriculados m
       WHERE ${condiciones.join(' AND ')}
-      ORDER BY s.grado, s.nombre, e.primer_apellido, e.primer_nombre`,
+      ORDER BY m.grado, m.seccion_nombre, m.primer_apellido, m.primer_nombre`,
     params
   );
   return rows as MatriculaListado[];
@@ -136,6 +136,20 @@ async function bloquearSeccion(connection: PoolConnection, idSeccion: number): P
   return { ...(rows[0] as Omit<SeccionBloqueada, 'vigentes'>), vigentes: Number(conteo[0].vigentes) };
 }
 
+/**Claves de `matriculas.errors` que devuelven los procedimientos de matricula en p_codigo */
+const CODIGOS_MATRICULA = [
+  'seccionNoExiste', 'seccionNoPerteneceAlCiclo', 'cicloCerrado', 'estudianteNoExiste', 'estudianteEgresado',
+  'yaMatriculado', 'capacidadMaxima', 'matricularError', 'matriculaNoExiste', 'matriculaNoVigente', 'retirarError',
+] as const;
+type CodigoMatricula = (typeof CODIGOS_MATRICULA)[number];
+const esCodigoMatricula = (c: unknown): c is CodigoMatricula => CODIGOS_MATRICULA.includes(c as CodigoMatricula);
+
+/**
+ * Matricula mediante sp_matricular_estudiante (005_procedimientos.sql). El
+ * procedimiento hace en una transaccion las validaciones, la insercion (con
+ * el trigger de cupos), la reactivacion del expediente y la bitacora, y
+ * devuelve en p_codigo por que la rechazo.
+ */
 export async function matricularEstudiante(data: MatriculaFormData): Promise<ResultadoMatricula> {
   const t = await getTranslations('matriculas');
   const session = await requirePermiso('matricula.crear');
@@ -145,94 +159,25 @@ export async function matricularEstudiante(data: MatriculaFormData): Promise<Res
   if (!parsed.success) {
     return { success: false, message: await errorComun('revisarCampos'), errors: parsed.error.flatten().fieldErrors };
   }
-
-  const id_usuario = Number(session.user.id);
-  const connection = await getTransaction();
+  const { nie, id_seccion, id_ciclo, fecha_matricula, observaciones } = parsed.data;
 
   try {
-    const { nie, id_seccion, id_ciclo, fecha_matricula, observaciones } = parsed.data;
-
-    const seccion = await bloquearSeccion(connection, id_seccion);
-    if (!seccion) {
-      await connection.rollback();
-      return { success: false, message: t('errors.seccionNoExiste') };
-    }
-    // El cliente filtra secciones por ciclo, pero el servidor no confia en eso
-    if (seccion.id_ciclo !== id_ciclo) {
-      await connection.rollback();
-      return { success: false, message: t('errors.seccionNoPerteneceAlCiclo') };
-    }
-    if (seccion.ciclo_estado === 'Cerrado') {
-      await connection.rollback();
-      return { success: false, message: t('errors.cicloCerrado') };
-    }
-    if (seccion.vigentes >= seccion.capacidad_max) {
-      await connection.rollback();
-      return { success: false, message: t('errors.capacidadMaxima') };
-    }
-
-    const [estudiante] = await connection.query<RowDataPacket[]>(
-      'SELECT estado FROM estudiante WHERE nie = ? FOR UPDATE',
-      [nie]
+    const r = await salidaDeProcedimiento<{ id: number | null; codigo: string | null; mensaje: string | null }>(
+      'CALL sp_matricular_estudiante(?, ?, ?, ?, ?, ?, ?, @id, @codigo, @mensaje)',
+      [nie, id_seccion, id_ciclo, fecha_matricula, observaciones || null, Number(session.user.id), await ipCliente()],
+      ['id', 'codigo', 'mensaje']
     );
-    if (estudiante.length === 0) {
-      await connection.rollback();
-      return { success: false, message: t('errors.estudianteNoExiste') };
+    if (r.codigo !== null) {
+      if (r.codigo === 'matricularError') console.error('sp_matricular_estudiante:', r.mensaje);
+      return { success: false, message: t(`errors.${esCodigoMatricula(r.codigo) ? r.codigo : 'matricularError'}`) };
     }
-    if (estudiante[0].estado === 'Egresado') {
-      await connection.rollback();
-      return { success: false, message: t('errors.estudianteEgresado') };
-    }
-
-    // Siempre Vigente: la unicidad por ciclo la garantiza el indice
-    // uq_matricula_estudiante_ciclo (nie, id_ciclo); un pre-SELECT tendria carrera.
-    const [result] = await connection.execute<ResultSetHeader>(
-      `INSERT INTO matricula
-        (nie, id_seccion, id_ciclo, fecha_matricula, estado, observaciones, registrada_por)
-       VALUES (?, ?, ?, ?, 'Vigente', ?, ?)`,
-      [nie, id_seccion, id_ciclo, fecha_matricula, observaciones || null, id_usuario]
-    );
-
-    // Un estudiante Inactivo/Retirado que vuelve a matricularse queda Activo
-    if (estudiante[0].estado !== 'Activo') {
-      await connection.execute("UPDATE estudiante SET estado = 'Activo' WHERE nie = ?", [nie]);
-      await registrarAuditoria(connection, {
-        idUsuario: id_usuario,
-        tabla: 'estudiante',
-        idRegistro: nie,
-        accion: 'UPDATE',
-        datosAnteriores: { estado: estudiante[0].estado },
-        datos: { estado: 'Activo', motivo: 'matricula' },
-      });
-    }
-
-    await registrarAuditoria(connection, {
-      idUsuario: id_usuario,
-      tabla: 'matricula',
-      idRegistro: result.insertId,
-      accion: 'INSERT',
-      datos: { nie, id_seccion, id_ciclo, fecha_matricula, estado: 'Vigente', observaciones },
-    });
-
-    await connection.commit();
     revalidatePath(`/dashboard/estudiantes/${nie}`);
     revalidatePath('/dashboard/matriculas');
     revalidatePath('/dashboard');
     return { success: true };
   } catch (error) {
-    await connection.rollback();
-    if (isDuplicateEntry(error)) {
-      return { success: false, message: t('errors.yaMatriculado') };
-    }
-    // trg_matricula_bi (004_triggers.sql) rechaza la matricula si la seccion
-    // se lleno: la base es la ultima barrera aunque la validacion de arriba pase
-    if ((error as { sqlState?: string }).sqlState === '45000') {
-      return { success: false, message: t('errors.capacidadMaxima') };
-    }
     console.error('Error matriculando estudiante:', error);
     return { success: false, message: t('errors.matricularError') };
-  } finally {
-    connection.release();
   }
 }
 
@@ -244,8 +189,10 @@ const retiroSchema = z.object({
 });
 
 /**
- * Cierra la matricula (Retirado/Trasladado). Si el estudiante no conserva
- * otra matricula Vigente, su expediente pasa a Retirado.
+ * Cierra la matricula (Retirado/Trasladado) mediante sp_retirar_matricula
+ * (005_procedimientos.sql): en una transaccion cambia el estado, pasa el
+ * expediente a Retirado si no conserva otra matricula Vigente y deja ambos
+ * cambios en la bitacora.
  */
 export async function retirarMatricula(input: unknown): Promise<ResultadoMatricula> {
   const t = await getTranslations('matriculas');
@@ -257,71 +204,24 @@ export async function retirarMatricula(input: unknown): Promise<ResultadoMatricu
     return { success: false, message: await errorComun('revisarCampos'), errors: parsed.error.flatten().fieldErrors };
   }
   const { id_matricula, motivo, observaciones } = parsed.data;
-  const id_usuario = Number(session.user.id);
-  const connection = await getTransaction();
 
   try {
-    const [rows] = await connection.query<RowDataPacket[]>(
-      'SELECT * FROM matricula WHERE id_matricula = ? FOR UPDATE',
-      [id_matricula]
+    const r = await salidaDeProcedimiento<{ nie: number | null; codigo: string | null; mensaje: string | null }>(
+      'CALL sp_retirar_matricula(?, ?, ?, ?, ?, @nie, @codigo, @mensaje)',
+      [id_matricula, motivo, observaciones, Number(session.user.id), await ipCliente()],
+      ['nie', 'codigo', 'mensaje']
     );
-    if (rows.length === 0) {
-      await connection.rollback();
-      return { success: false, message: t('errors.matriculaNoExiste') };
+    if (r.codigo !== null) {
+      if (r.codigo === 'retirarError') console.error('sp_retirar_matricula:', r.mensaje);
+      return { success: false, message: t(`errors.${esCodigoMatricula(r.codigo) ? r.codigo : 'retirarError'}`) };
     }
-    const anterior = rows[0];
-    if (anterior.estado !== 'Vigente') {
-      await connection.rollback();
-      return { success: false, message: t('errors.matriculaNoVigente') };
-    }
-
-    await connection.execute(
-      `UPDATE matricula
-          SET estado = ?, observaciones = CONCAT_WS('\n', observaciones, ?)
-        WHERE id_matricula = ?`,
-      [motivo, observaciones, id_matricula]
-    );
-    await registrarAuditoria(connection, {
-      idUsuario: id_usuario,
-      tabla: 'matricula',
-      idRegistro: id_matricula,
-      accion: 'UPDATE',
-      datosAnteriores: anterior,
-      datos: { estado: motivo, observaciones },
-    });
-
-    // Solo cuentan matriculas de ciclos abiertos: las de ciclos cerrados siguen Vigente
-    const [otras] = await connection.query<RowDataPacket[]>(
-      `SELECT 1 FROM matricula m INNER JOIN ciclo_escolar c ON c.id_ciclo = m.id_ciclo
-        WHERE m.nie = ? AND m.estado = 'Vigente' AND c.estado <> 'Cerrado' LIMIT 1`,
-      [anterior.nie]
-    );
-    if (otras.length === 0) {
-      const [est] = await connection.query<RowDataPacket[]>(
-        'SELECT estado FROM estudiante WHERE nie = ? FOR UPDATE',
-        [anterior.nie]
-      );
-      await connection.execute("UPDATE estudiante SET estado = 'Retirado' WHERE nie = ?", [anterior.nie]);
-      await registrarAuditoria(connection, {
-        idUsuario: id_usuario,
-        tabla: 'estudiante',
-        idRegistro: anterior.nie,
-        accion: 'UPDATE',
-        datosAnteriores: { estado: est[0]?.estado },
-        datos: { estado: 'Retirado', motivo: `matricula ${id_matricula} ${motivo}` },
-      });
-    }
-
-    await connection.commit();
-    revalidatePath(`/dashboard/estudiantes/${anterior.nie}`);
+    revalidatePath(`/dashboard/estudiantes/${r.nie}`);
     revalidatePath('/dashboard/matriculas');
+    revalidatePath('/dashboard');
     return { success: true };
   } catch (error) {
-    await connection.rollback();
     console.error('Error retirando matricula:', error);
     return { success: false, message: t('errors.retirarError') };
-  } finally {
-    connection.release();
   }
 }
 

@@ -4,7 +4,7 @@ import { getCiclosAbiertos } from '@/app/actions/matriculas';
 import { getEspecialidadesActivas, getDocentes } from '@/app/actions/docentes';
 import { requirePermiso } from '@/lib/permisos';
 import { RowsTable, type RowsTableRow } from '@/components/ui/rows-table';
-import { Badge, TONO_CICLO } from '@/components/ui/badge';
+import { Badge, CLAVE_CUPO, TONO_CICLO, TONO_CUPO } from '@/components/ui/badge';
 import { FormSeccion } from './form-seccion';
 
 export async function generateMetadata() {
@@ -34,7 +34,10 @@ export default async function SeccionesPage() {
       <span key="n" className="font-medium">{s.nombre}</span>,
       s.especialidad_nombre,
       s.docente_guia ?? '—',
-      `${s.vigentes} / ${s.capacidad_max}`,
+      <span key="o" className="flex flex-wrap items-center gap-2">
+        <span className="tabular-nums">{s.vigentes} / {s.capacidad_max}</span>
+        {s.estado_cupo && <Badge tono={TONO_CUPO[s.estado_cupo]}>{t(`cupo.${CLAVE_CUPO[s.estado_cupo]}`)}</Badge>}
+      </span>,
       puedeEditar && s.ciclo_estado !== 'Cerrado' ? (
         <FormSeccion
           key="e"

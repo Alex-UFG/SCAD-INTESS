@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { requireSession } from '@/lib/session';
 import { ROL_ESTUDIANTE } from '@/lib/roles';
 import { fechaIso } from '@/lib/format';
+import { filasDeProcedimiento } from '@/lib/procedimientos';
 import type { EstadoAsistencia } from '@/lib/asistencia';
 import type { EstadoEstudiante, Genero, Parentesco } from '@/types/persona';
 import type { EstadoMatricula } from '@/types/academico';
@@ -42,6 +43,8 @@ export interface MiExpediente {
   direccion: string | null;
   foto_url: string | null;
   estado: EstadoEstudiante;
+  /**Porcentaje del ciclo Activo (fn_porcentaje_asistencia); null sin ciclo activo o sin registros */
+  asistencia: { anio: number; porcentaje: number | null } | null;
   matriculas: MiMatricula[];
   tutores: MiTutor[];
 }
@@ -61,6 +64,19 @@ export interface MiPeriodoNotas {
   numero: number;
   estado: 'Pendiente' | 'Abierto' | 'Cerrado';
   notas: MiNota[];
+  /**De vw_rendimiento_estudiante; null si aun no hay notas en el periodo */
+  promedioGeneral: number | null;
+  materiasEnRiesgo: number;
+}
+
+/**Totales de asistencia del estudiante en un ciclo, de vw_resumen_asistencia */
+export interface MiResumenAsistencia {
+  clases: number;
+  presentes: number;
+  ausentes: number;
+  tardanzas: number;
+  justificados: number;
+  porcentaje: number | null;
 }
 
 export interface MiAsistencia {
@@ -111,7 +127,7 @@ export async function getMiExpediente(): Promise<MiExpediente | null> {
   const nie = await miNie();
   if (nie === null) return null;
 
-  const [[[e]], [tutores], matriculas] = await Promise.all([
+  const [[[e]], [tutores], matriculas, [[asistencia]]] = await Promise.all([
     db.query<RowDataPacket[]>(
       `SELECT nie, ${NOMBRE} AS nombre, fecha_nacimiento, genero, direccion, foto_url, estado
          FROM estudiante WHERE nie = ?`,
@@ -127,6 +143,10 @@ export async function getMiExpediente(): Promise<MiExpediente | null> {
       [nie]
     ),
     matriculasDe(nie),
+    db.query<RowDataPacket[]>(
+      "SELECT c.anio, fn_porcentaje_asistencia(?, c.id_ciclo) AS porcentaje FROM ciclo_escolar c WHERE c.estado = 'Activo' LIMIT 1",
+      [nie]
+    ),
   ]);
   if (!e) return null;
 
@@ -138,6 +158,7 @@ export async function getMiExpediente(): Promise<MiExpediente | null> {
     direccion: e.direccion,
     foto_url: e.foto_url,
     estado: e.estado,
+    asistencia: asistencia ? { anio: asistencia.anio, porcentaje: aNumero(asistencia.porcentaje) } : null,
     matriculas,
     tutores: tutores.map((t) => ({
       nombre: t.nombre,
@@ -149,50 +170,69 @@ export async function getMiExpediente(): Promise<MiExpediente | null> {
 }
 
 /**
- * Notas del estudiante de la sesion en un ciclo, agrupadas por periodo. Las
- * materias salen de la carga academica de su seccion, igual que la boleta:
- * una materia sin nota registrada aparece como pendiente.
+ * Notas del estudiante de la sesion en un ciclo, agrupadas por periodo. Cada
+ * periodo sale de sp_boleta_estudiante (005_procedimientos.sql), igual que la
+ * boleta: las materias de la carga de su seccion, con las que no tienen nota
+ * como pendientes. El promedio del periodo viene de vw_rendimiento_estudiante.
  */
 export async function getMisNotas(idCiclo: number): Promise<MiPeriodoNotas[]> {
   const nie = await miNie();
   if (nie === null || !Number.isInteger(idCiclo)) return [];
 
-  const [[matricula]] = await db.query<RowDataPacket[]>(
-    'SELECT id_seccion FROM matricula WHERE nie = ? AND id_ciclo = ? LIMIT 1',
+  const [[periodos], [resumenes]] = await Promise.all([
+    db.query<RowDataPacket[]>('SELECT id_periodo, numero, estado FROM periodo_evaluativo WHERE id_ciclo = ? ORDER BY numero', [idCiclo]),
+    db.query<RowDataPacket[]>(
+      `SELECT v.id_periodo, v.promedio_general, v.materias_en_riesgo
+         FROM vw_rendimiento_estudiante v
+         INNER JOIN periodo_evaluativo p ON p.id_periodo = v.id_periodo AND p.id_ciclo = ?
+        WHERE v.nie = ?`,
+      [idCiclo, nie]
+    ),
+  ]);
+  const resumen = new Map(resumenes.map((r) => [Number(r.id_periodo), r]));
+
+  return Promise.all(
+    periodos.map(async (p) => {
+      const filas = await filasDeProcedimiento('CALL sp_boleta_estudiante(?, ?)', [nie, p.id_periodo]);
+      const r = resumen.get(Number(p.id_periodo));
+      return {
+        id_periodo: p.id_periodo,
+        numero: p.numero,
+        estado: p.estado,
+        notas: filas.map((f) => ({
+          cod_materia: f.cod_materia,
+          materia: f.materia,
+          act1: aNumero(f.nota_act1),
+          act2: aNumero(f.nota_act2),
+          examen: aNumero(f.nota_examen),
+          promedio: aNumero(f.promedio),
+          riesgo_academico: Boolean(f.riesgo_academico),
+        })),
+        promedioGeneral: r ? aNumero(r.promedio_general) : null,
+        materiasEnRiesgo: r ? Number(r.materias_en_riesgo) : 0,
+      };
+    })
+  );
+}
+
+/**Totales de asistencia del estudiante de la sesion en el ciclo, de vw_resumen_asistencia */
+export async function getMiResumenAsistencia(idCiclo: number): Promise<MiResumenAsistencia | null> {
+  const nie = await miNie();
+  if (nie === null || !Number.isInteger(idCiclo)) return null;
+  const [[r]] = await db.query<RowDataPacket[]>(
+    'SELECT clases, presentes, ausentes, tardanzas, justificados, porcentaje_asistencia FROM vw_resumen_asistencia WHERE nie = ? AND id_ciclo = ?',
     [nie, idCiclo]
   );
-  if (!matricula) return [];
-
-  const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT p.id_periodo, p.numero, p.estado, mat.cod_materia, mat.nombre AS materia,
-            n.nota_act1, n.nota_act2, n.nota_examen, n.promedio, n.riesgo_academico
-       FROM periodo_evaluativo p
-       CROSS JOIN (SELECT DISTINCT cod_materia FROM carga_academica WHERE id_seccion = ? AND id_ciclo = ?) ca
-       INNER JOIN materia mat ON mat.cod_materia = ca.cod_materia
-       LEFT JOIN nota n ON n.nie = ? AND n.cod_materia = ca.cod_materia AND n.id_periodo = p.id_periodo
-      WHERE p.id_ciclo = ?
-      ORDER BY p.numero, mat.nombre`,
-    [matricula.id_seccion, idCiclo, nie, idCiclo]
-  );
-
-  const periodos = new Map<number, MiPeriodoNotas>();
-  for (const r of rows) {
-    let periodo = periodos.get(r.id_periodo);
-    if (!periodo) {
-      periodo = { id_periodo: r.id_periodo, numero: r.numero, estado: r.estado, notas: [] };
-      periodos.set(r.id_periodo, periodo);
-    }
-    periodo.notas.push({
-      cod_materia: r.cod_materia,
-      materia: r.materia,
-      act1: aNumero(r.nota_act1),
-      act2: aNumero(r.nota_act2),
-      examen: aNumero(r.nota_examen),
-      promedio: aNumero(r.promedio),
-      riesgo_academico: Boolean(r.riesgo_academico),
-    });
-  }
-  return [...periodos.values()];
+  return r
+    ? {
+        clases: Number(r.clases),
+        presentes: Number(r.presentes),
+        ausentes: Number(r.ausentes),
+        tardanzas: Number(r.tardanzas),
+        justificados: Number(r.justificados),
+        porcentaje: aNumero(r.porcentaje_asistencia),
+      }
+    : null;
 }
 
 /**Registros de asistencia del estudiante de la sesion dentro de las fechas del ciclo */

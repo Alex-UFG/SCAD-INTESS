@@ -76,7 +76,7 @@ const NOMBRE_ESTUDIANTE = "CONCAT_WS(' ', e.primer_nombre, e.segundo_nombre, e.p
 // Quien registra o resuelve se muestra por su perfil docente; si no lo tiene
 // (Coordinacion, Direccion, Admin), por el correo de su usuario.
 const SELECT_INCIDENCIA = `
-  SELECT i.id_incidencia, i.nie, ${NOMBRE_ESTUDIANTE} AS estudiante, i.id_periodo, p.numero AS periodo, c.anio,
+  SELECT i.id_incidencia, i.nie, fn_nombre_estudiante(i.nie) AS estudiante, i.id_periodo, p.numero AS periodo, c.anio,
          DATE_FORMAT(i.fecha_incidencia, '%Y-%m-%d') AS fecha, TIME_FORMAT(i.hora_incidencia, '%H:%i') AS hora,
          i.tipo_falta, i.escalada_auto, i.descripcion, i.resolucion, i.estado, i.registrada_por,
          IF(dr.dui_docente IS NULL, ur.email, CONCAT_WS(' ', dr.primer_nombre, dr.primer_apellido)) AS reportante,

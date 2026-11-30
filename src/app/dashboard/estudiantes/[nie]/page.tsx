@@ -16,6 +16,7 @@ import { DesvincularTutorButton } from '@/components/estudiantes/desvincular-tut
 import { MatriculaAcciones } from '@/components/estudiantes/matricula-acciones';
 import { AccesoPortal } from '@/components/estudiantes/acceso-portal';
 import { getAccesoEstudiante } from '@/app/actions/acceso-estudiante';
+import { getAsistenciaCicloActivo } from '@/app/actions/asistencia';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
@@ -28,7 +29,7 @@ export default async function ExpedienteEstudiantePage({ params }: { params: Pro
   if (!/^\d+$/.test(resolvedParams.nie)) return notFound();
   const nie = parseInt(resolvedParams.nie);
 
-  const [t, tCommon, tMatriculas, tTutores, locale, estudiante, matriculas, tutores, ciclos, secciones, puedeCrear, puedeEditar, puedeRetirar, acceso, puedeCrearAcceso, puedeQuitarAcceso] =
+  const [t, tCommon, tMatriculas, tTutores, locale, estudiante, matriculas, tutores, ciclos, secciones, puedeCrear, puedeEditar, puedeRetirar, acceso, puedeCrearAcceso, puedeQuitarAcceso, asistencia] =
     await Promise.all([
       getTranslations('estudiantes'),
       getTranslations('common'),
@@ -46,6 +47,7 @@ export default async function ExpedienteEstudiantePage({ params }: { params: Pro
       getAccesoEstudiante(nie),
       requirePermiso('usuarios.crear'),
       requirePermiso('usuarios.editar'),
+      getAsistenciaCicloActivo(nie),
     ]);
 
   if (!estudiante) return notFound();
@@ -102,6 +104,16 @@ export default async function ExpedienteEstudiantePage({ params }: { params: Pro
                 <p className="text-sm text-slate-500 dark:text-slate-400">{t('direccion')}</p>
                 <p className="font-medium text-slate-900 dark:text-slate-200">{estudiante.direccion || '—'}</p>
               </div>
+              {asistencia && (
+                <div>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{t('asistenciaCiclo', { anio: asistencia.anio })}</p>
+                  <p className="font-medium text-slate-900 dark:text-slate-200">
+                    {asistencia.porcentaje === null ? '—' : (
+                      <Link href={`/dashboard/asistencia/${nie}`} className="hover:underline">{asistencia.porcentaje}%</Link>
+                    )}
+                  </p>
+                </div>
+              )}
               <div>
                 <p className="text-sm text-slate-500 dark:text-slate-400">{t('estado')}</p>
                 <div className="mt-1 flex flex-col gap-3">

@@ -14,6 +14,9 @@ type Params = Record<string, string | string[] | undefined>;
 
 const primero = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
+/**Situacion que calcula vw_rendimiento_estudiante -> clave de `boletas.situaciones` */
+const SITUACION = { 'SIN NOTAS': 'sinNotas', 'EN RIESGO': 'enRiesgo', APROBADO: 'aprobado' } as const;
+
 export default async function BoletaPage({ params, searchParams }: { params: Promise<{ nie: string }>; searchParams: Promise<Params> }) {
   const [{ nie }, sp] = await Promise.all([params, searchParams]);
   if (!(await requirePermiso('reportes.boleta'))) redirect('/dashboard');
@@ -36,6 +39,8 @@ export default async function BoletaPage({ params, searchParams }: { params: Pro
     { label: t('doc.nie'), value: String(estudiante.nie) },
     { label: t('doc.gradoSeccion'), value: `${estudiante.grado}° ${estudiante.seccion}` },
     { label: t('doc.especialidad'), value: estudiante.especialidad },
+    { label: t('doc.promedioGeneral'), value: boleta.resumen?.promedioGeneral == null ? t('doc.pendiente') : boleta.resumen.promedioGeneral.toFixed(2) },
+    { label: t('doc.situacion'), value: t(`situaciones.${SITUACION[boleta.resumen?.situacion ?? 'SIN NOTAS']}`) },
   ];
   const columnas = [t('doc.materia'), t('doc.act1'), t('doc.act2'), t('doc.examen'), t('doc.promedio'), t('doc.riesgo')];
   const filas = materias.map((m) => [m.materia, nota(m.act1), nota(m.act2), nota(m.examen), nota(m.promedio), t(m.riesgo_academico ? 'doc.si' : 'doc.no')]);

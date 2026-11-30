@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { getDetalleAsistencia } from '@/app/actions/asistencia';
+import { getDetalleAsistencia, getTotalesAsistencia } from '@/app/actions/asistencia';
 import { getCiclos } from '@/app/actions/ciclos';
 import { getEstudiantePorNie } from '@/app/actions/estudiantes';
 import { requirePermiso } from '@/lib/permisos';
 import { nombreCompleto, formatFecha } from '@/lib/format';
-import { UMBRAL_INASISTENCIA, porcentajeAsistencia, type EstadoAsistencia } from '@/lib/asistencia';
+import { UMBRAL_INASISTENCIA, type EstadoAsistencia } from '@/lib/asistencia';
 import { Badge, type Tono } from '@/components/ui/badge';
 import { RowsTable, type RowsTableRow } from '@/components/ui/rows-table';
 
@@ -42,18 +42,18 @@ export default async function DetalleAsistenciaPage({
 
   const cicloParam = Number(Array.isArray(sp.ciclo) ? sp.ciclo[0] : sp.ciclo);
   const ciclo = ciclos.find((c) => c.id_ciclo === cicloParam) ?? ciclos.find((c) => c.estado === 'Activo') ?? ciclos[0];
-  const detalle = ciclo ? await getDetalleAsistencia(nie, ciclo.id_ciclo) : [];
-
-  const cuenta = (estado: string) => detalle.filter((d) => d.estado === estado).length;
-  const totales = { presentes: cuenta('Presente'), tardanzas: cuenta('Tardanza'), justificados: cuenta('Justificado'), total: detalle.length };
-  const porcentaje = porcentajeAsistencia(totales);
+  // los totales y el porcentaje los calcula vw_resumen_asistencia
+  const [detalle, totales] = ciclo
+    ? await Promise.all([getDetalleAsistencia(nie, ciclo.id_ciclo), getTotalesAsistencia(nie, ciclo.id_ciclo)])
+    : [[], null];
+  const porcentaje = totales?.porcentaje ?? null;
 
   const resumen = [
-    { label: t('colTotal'), value: totales.total },
-    { label: t('colPresentes'), value: totales.presentes },
-    { label: t('colAusentes'), value: cuenta('Ausente') },
-    { label: t('colTardanzas'), value: totales.tardanzas },
-    { label: t('colJustificados'), value: totales.justificados },
+    { label: t('colTotal'), value: totales?.clases ?? 0 },
+    { label: t('colPresentes'), value: totales?.presentes ?? 0 },
+    { label: t('colAusentes'), value: totales?.ausentes ?? 0 },
+    { label: t('colTardanzas'), value: totales?.tardanzas ?? 0 },
+    { label: t('colJustificados'), value: totales?.justificados ?? 0 },
   ];
 
   const rows: RowsTableRow[] = detalle.map((d, i) => ({

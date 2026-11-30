@@ -4,6 +4,7 @@ import type { RowDataPacket } from 'mysql2';
 import { db } from '@/lib/db';
 import { requirePermiso } from '@/lib/permisos';
 import { fechaIso } from '@/lib/format';
+import { filasDeProcedimiento } from '@/lib/procedimientos';
 
 export interface EstudianteReporte {
   nie: number;
@@ -23,11 +24,21 @@ export interface MateriaBoleta {
   riesgo_academico: boolean;
 }
 
+/**Rendimiento del estudiante en el periodo, de vw_rendimiento_estudiante */
+export interface ResumenRendimiento {
+  materiasCalificadas: number;
+  promedioGeneral: number | null;
+  materiasEnRiesgo: number;
+  situacion: 'SIN NOTAS' | 'EN RIESGO' | 'APROBADO';
+}
+
 export interface Boleta {
   estudiante: EstudianteReporte;
   anio: number;
   numeroPeriodo: number;
   materias: MateriaBoleta[];
+  /**null si el estudiante aun no tiene ninguna nota registrada en el periodo */
+  resumen: ResumenRendimiento | null;
 }
 
 export interface ConstanciaMatricula extends EstudianteReporte {
@@ -74,15 +85,15 @@ export async function getBoleta(nie: number, idCiclo: number, idPeriodo: number)
   ]);
   if (!matricula || !periodo) return null;
 
-  const [materias] = await db.query<RowDataPacket[]>(
-    `SELECT DISTINCT m.cod_materia, m.nombre AS materia, n.nota_act1, n.nota_act2, n.nota_examen, n.promedio, n.riesgo_academico
-       FROM carga_academica ca
-       INNER JOIN materia m ON m.cod_materia = ca.cod_materia
-       LEFT JOIN nota n ON n.cod_materia = ca.cod_materia AND n.nie = ? AND n.id_periodo = ?
-      WHERE ca.id_seccion = ? AND ca.id_ciclo = ?
-      ORDER BY m.nombre`,
-    [nie, idPeriodo, matricula.id_seccion, idCiclo]
-  );
+  // sp_boleta_estudiante (005_procedimientos.sql) devuelve cada materia de la
+  // carga de la seccion con sus notas; el resumen sale de vw_rendimiento_estudiante
+  const [materias, [[resumen]]] = await Promise.all([
+    filasDeProcedimiento('CALL sp_boleta_estudiante(?, ?)', [nie, idPeriodo]),
+    db.query<RowDataPacket[]>(
+      'SELECT materias_calificadas, promedio_general, materias_en_riesgo, situacion FROM vw_rendimiento_estudiante WHERE nie = ? AND id_periodo = ?',
+      [nie, idPeriodo]
+    ),
+  ]);
   return {
     estudiante: mapEstudiante(matricula),
     anio: matricula.anio,
@@ -96,6 +107,14 @@ export async function getBoleta(nie: number, idCiclo: number, idPeriodo: number)
       promedio: aNumero(r.promedio),
       riesgo_academico: Boolean(r.riesgo_academico),
     })),
+    resumen: resumen
+      ? {
+          materiasCalificadas: Number(resumen.materias_calificadas),
+          promedioGeneral: aNumero(resumen.promedio_general),
+          materiasEnRiesgo: Number(resumen.materias_en_riesgo),
+          situacion: resumen.situacion,
+        }
+      : null,
   };
 }
 

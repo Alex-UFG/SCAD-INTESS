@@ -45,6 +45,12 @@ export default async function MisNotasPage({ searchParams }: { searchParams: Pro
             <h2 className="text-sm font-semibold text-intess-dark dark:text-slate-100">{tCiclos('periodoN', { numero: p.numero })}</h2>
             <Badge tono={TONO_PERIODO[p.estado]}>{tCiclos(`estadosPeriodo.${p.estado}`)}</Badge>
           </div>
+          {p.promedioGeneral !== null && (
+            <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+              {t('promedioPeriodo', { promedio: p.promedioGeneral.toFixed(2) })}
+              {p.materiasEnRiesgo > 0 && <span className="ml-2"><Badge tono="rojo">{t('materiasEnRiesgo', { total: p.materiasEnRiesgo })}</Badge></span>}
+            </p>
+          )}
           <RowsTable
             embedded
             searchable={false}

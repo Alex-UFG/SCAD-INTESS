@@ -48,11 +48,12 @@ export default async function MatriculasPage({ searchParams }: { searchParams: P
     cells: [
       m.nie,
       <Link key="n" href={`/dashboard/estudiantes/${m.nie}`} className="font-medium text-intess hover:underline dark:text-intess-accent">{nombreCompleto(m)}</Link>,
+      m.edad,
       `${m.grado}° ${m.seccion_nombre} — ${m.especialidad_nombre}`,
       formatFecha(m.fecha_matricula, locale),
       <Badge key="e" tono={TONO_MATRICULA[m.estado]}>{t(`estados.${m.estado}`)}</Badge>,
     ],
-    sort: [m.nie, nombreCompleto(m), `${m.grado}${m.seccion_nombre}`, new Date(m.fecha_matricula).getTime(), m.estado],
+    sort: [m.nie, nombreCompleto(m), m.edad, `${m.grado}${m.seccion_nombre}`, new Date(m.fecha_matricula).getTime(), m.estado],
     search: `${m.nie} ${nombreCompleto(m)} ${m.grado} ${m.seccion_nombre} ${m.especialidad_nombre} ${m.estado}`,
   }));
 
@@ -105,13 +106,14 @@ export default async function MatriculasPage({ searchParams }: { searchParams: P
         columns={[
           { header: t('colNie'), sortable: true },
           { header: t('colEstudiante'), sortable: true },
+          { header: t('colEdad'), sortable: true },
           { header: t('colSeccion'), sortable: true },
           { header: t('colFecha'), sortable: true },
           { header: t('colEstado'), sortable: true },
         ]}
         rows={rows}
         emptyText={t('listadoEmpty')}
-        defaultSort={{ column: 2, dir: 'asc' }}
+        defaultSort={{ column: 3, dir: 'asc' }}
       />
     </div>
   );

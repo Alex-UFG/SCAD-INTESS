@@ -30,17 +30,12 @@ export interface CargaRow {
   estudiantes: number;
 }
 
+// vw_carga_docente (002_vistas.sql) ya trae el docente, la seccion, la
+// especialidad y cuantos estudiantes atiende cada carga
 const SELECT_CARGA = `
-  SELECT ca.id_carga, ca.dui_docente, CONCAT_WS(' ', d.primer_nombre, d.primer_apellido) AS docente,
-         ca.cod_materia, m.nombre AS materia, ca.id_seccion, s.nombre AS seccion, s.grado,
-         e.nombre AS especialidad, ca.id_ciclo, c.anio,
-         (SELECT COUNT(*) FROM matricula mt WHERE mt.id_seccion = ca.id_seccion AND mt.estado = 'Vigente') AS estudiantes
-    FROM carga_academica ca
-    INNER JOIN docente d ON d.dui_docente = ca.dui_docente
-    INNER JOIN materia m ON m.cod_materia = ca.cod_materia
-    INNER JOIN seccion s ON s.id_seccion = ca.id_seccion
-    INNER JOIN especialidad e ON e.id_especialidad = s.id_especialidad
-    INNER JOIN ciclo_escolar c ON c.id_ciclo = ca.id_ciclo`;
+  SELECT ca.id_carga, ca.dui_docente, ca.docente, ca.cod_materia, ca.materia, ca.id_seccion, ca.seccion, ca.grado,
+         ca.especialidad, ca.id_ciclo, ca.anio, ca.estudiantes
+    FROM vw_carga_docente ca`;
 
 function mapCarga(r: RowDataPacket): CargaRow {
   return { ...(r as CargaRow), estudiantes: Number(r.estudiantes ?? 0) };
@@ -55,7 +50,7 @@ export async function getCargas(filtro: { idCiclo?: number; duiDocente?: string;
   if (filtro.idSeccion) { cond.push('ca.id_seccion = ?'); params.push(filtro.idSeccion); }
   const where = cond.length ? `WHERE ${cond.join(' AND ')}` : '';
   const [rows] = await db.query<RowDataPacket[]>(
-    `${SELECT_CARGA} ${where} ORDER BY c.anio DESC, d.primer_apellido, s.grado, s.nombre, m.nombre`,
+    `${SELECT_CARGA} ${where} ORDER BY ca.anio DESC, ca.docente_apellido, ca.grado, ca.seccion, ca.materia`,
     params
   );
   return rows.map(mapCarga);
@@ -64,9 +59,9 @@ export async function getCargas(filtro: { idCiclo?: number; duiDocente?: string;
 /**Cargas del docente ligado al usuario de la sesion (notas y asistencia) */
 export async function getCargasDelDocente(idUsuario: number, idCiclo?: number): Promise<CargaRow[]> {
   await exigirPersonal();
-  const cond = idCiclo ? 'AND ca.id_ciclo = ?' : "AND c.estado = 'Activo'";
+  const cond = idCiclo ? 'AND ca.id_ciclo = ?' : "AND ca.ciclo_estado = 'Activo'";
   const [rows] = await db.query<RowDataPacket[]>(
-    `${SELECT_CARGA} WHERE d.id_usuario = ? ${cond} ORDER BY s.grado, s.nombre, m.nombre`,
+    `${SELECT_CARGA} WHERE ca.id_usuario_docente = ? ${cond} ORDER BY ca.grado, ca.seccion, ca.materia`,
     idCiclo ? [idUsuario, idCiclo] : [idUsuario]
   );
   return rows.map(mapCarga);

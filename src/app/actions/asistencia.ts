@@ -50,6 +50,16 @@ export interface DetalleAsistenciaRow {
   observacion: string | null;
 }
 
+/**Totales de un estudiante en un ciclo, de vw_resumen_asistencia */
+export interface TotalesAsistencia {
+  clases: number;
+  presentes: number;
+  ausentes: number;
+  tardanzas: number;
+  justificados: number;
+  porcentaje: number | null;
+}
+
 export interface IndicadoresAsistencia {
   ausenciasHoy: number;
   bajoUmbral: number;
@@ -253,6 +263,46 @@ export async function getDetalleAsistencia(nie: number, idCiclo: number): Promis
     esDocente ? [idCiclo, nie, Number(session.user.id)] : [idCiclo, nie]
   );
   return rows as DetalleAsistenciaRow[];
+}
+
+/**
+ * Totales y porcentaje de asistencia de un estudiante en un ciclo, tomados de
+ * vw_resumen_asistencia (002_vistas.sql). Un docente solo los ve si el
+ * estudiante esta en una seccion donde tiene carga. null si no esta matriculado.
+ */
+export async function getTotalesAsistencia(nie: number, idCiclo: number): Promise<TotalesAsistencia | null> {
+  const session = await requirePermiso('asistencia.ver');
+  if (!session) return null;
+  const esDocente = session.user.rol === ROL_DOCENTE;
+  const alcance = esDocente
+    ? `AND EXISTS (SELECT 1 FROM ${CARGAS_DEL_USUARIO} WHERE cd.id_seccion = v.id_seccion AND cd.id_ciclo = v.id_ciclo)`
+    : '';
+  const [[r]] = await db.query<RowDataPacket[]>(
+    `SELECT v.clases, v.presentes, v.ausentes, v.tardanzas, v.justificados, v.porcentaje_asistencia
+       FROM vw_resumen_asistencia v
+      WHERE v.nie = ? AND v.id_ciclo = ? ${alcance}`,
+    esDocente ? [nie, idCiclo, Number(session.user.id)] : [nie, idCiclo]
+  );
+  return r
+    ? {
+        clases: Number(r.clases),
+        presentes: Number(r.presentes),
+        ausentes: Number(r.ausentes),
+        tardanzas: Number(r.tardanzas),
+        justificados: Number(r.justificados),
+        porcentaje: r.porcentaje_asistencia === null ? null : Number(r.porcentaje_asistencia),
+      }
+    : null;
+}
+
+/**Porcentaje de asistencia del estudiante en el ciclo Activo (fn_porcentaje_asistencia) */
+export async function getAsistenciaCicloActivo(nie: number): Promise<{ anio: number; porcentaje: number | null } | null> {
+  if (!(await requirePermiso('asistencia.ver'))) return null;
+  const [[r]] = await db.query<RowDataPacket[]>(
+    "SELECT c.anio, fn_porcentaje_asistencia(?, c.id_ciclo) AS porcentaje FROM ciclo_escolar c WHERE c.estado = 'Activo' LIMIT 1",
+    [nie]
+  );
+  return r ? { anio: r.anio, porcentaje: r.porcentaje === null ? null : Number(r.porcentaje) } : null;
 }
 
 export async function getIndicadoresAsistencia(): Promise<IndicadoresAsistencia | null> {

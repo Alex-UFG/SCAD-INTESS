@@ -19,9 +19,27 @@ export interface SeccionDetalle extends SeccionConEspecialidad {
   ciclo_estado: string;
   /**Matriculas Vigentes */
   vigentes: number;
+  /**De vw_ocupacion_secciones; ausentes al leer la seccion para bloquearla */
+  cupos_libres?: number;
+  porcentaje_ocupacion?: number;
+  estado_cupo?: 'LLENA' | 'CASI LLENA' | 'DISPONIBLE';
 }
 
+// Listados: la ocupacion (vigentes, cupos libres, porcentaje y clasificacion)
+// sale de vw_ocupacion_secciones (002_vistas.sql)
 const SELECT_SECCION = `
+  SELECT s.id_seccion, s.nombre, s.grado, s.capacidad_max, s.id_especialidad, s.id_ciclo, s.dui_docente_guia,
+         CONCAT_WS(' ', d.primer_nombre, d.primer_apellido) AS docente_guia,
+         e.nombre AS especialidad_nombre, c.anio AS ciclo_anio, c.estado AS ciclo_estado,
+         o.matriculados AS vigentes, o.cupos_libres, o.porcentaje_ocupacion, o.estado_cupo
+    FROM seccion s
+    INNER JOIN especialidad e ON s.id_especialidad = e.id_especialidad
+    INNER JOIN ciclo_escolar c ON s.id_ciclo = c.id_ciclo
+    INNER JOIN vw_ocupacion_secciones o ON o.id_seccion = s.id_seccion
+    LEFT JOIN docente d ON d.dui_docente = s.dui_docente_guia`;
+
+// Para leer la seccion con FOR UPDATE: sin la vista, que agrupa y no se puede bloquear
+const SELECT_SECCION_BLOQUEO = `
   SELECT s.id_seccion, s.nombre, s.grado, s.capacidad_max, s.id_especialidad, s.id_ciclo, s.dui_docente_guia,
          CONCAT_WS(' ', d.primer_nombre, d.primer_apellido) AS docente_guia,
          e.nombre AS especialidad_nombre, c.anio AS ciclo_anio, c.estado AS ciclo_estado,
@@ -32,7 +50,12 @@ const SELECT_SECCION = `
     LEFT JOIN docente d ON d.dui_docente = s.dui_docente_guia`;
 
 function mapSeccion(r: RowDataPacket): SeccionDetalle {
-  return { ...(r as SeccionDetalle), vigentes: Number(r.vigentes ?? 0) };
+  return {
+    ...(r as SeccionDetalle),
+    vigentes: Number(r.vigentes ?? 0),
+    cupos_libres: r.cupos_libres === undefined ? undefined : Number(r.cupos_libres),
+    porcentaje_ocupacion: r.porcentaje_ocupacion === undefined ? undefined : Number(r.porcentaje_ocupacion),
+  };
 }
 
 export async function getSecciones(idCiclo?: number): Promise<SeccionDetalle[]> {
@@ -170,7 +193,7 @@ export async function editarSeccion(_prev: ActionState, formData: FormData): Pro
   const data = validation.data;
   const connection = await getTransaction();
   try {
-    const [rows] = await connection.query<RowDataPacket[]>(`${SELECT_SECCION} WHERE s.id_seccion = ? FOR UPDATE`, [id.data]);
+    const [rows] = await connection.query<RowDataPacket[]>(`${SELECT_SECCION_BLOQUEO} WHERE s.id_seccion = ? FOR UPDATE`, [id.data]);
     if (!rows[0]) { await connection.rollback(); return { success: false, message: t('errors.noExiste') }; }
     const actual = mapSeccion(rows[0]);
     if (actual.ciclo_estado === 'Cerrado') { await connection.rollback(); return { success: false, message: t('errors.cicloCerrado') }; }
