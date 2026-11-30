@@ -122,7 +122,7 @@ export function DataTable<T>({
           ) : (
             <span />
           )}
-          {toolbar}
+          <div className="contents">{toolbar}</div>
         </div>
       )}
 

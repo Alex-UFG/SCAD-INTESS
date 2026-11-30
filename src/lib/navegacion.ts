@@ -9,3 +9,23 @@ export const EVENTO_NAVEGACION = 'scad:navegando';
 export function avisarNavegacion(): void {
   window.dispatchEvent(new Event(EVENTO_NAVEGACION));
 }
+
+let esqueletos = 0;
+const oyentes = new Set<() => void>();
+
+function cambiar(delta: number): void {
+  esqueletos = Math.max(0, esqueletos + delta);
+  for (const avisar of oyentes) avisar();
+}
+
+export const cargaEnCurso = {
+  entrar: () => cambiar(1),
+  salir: () => cambiar(-1),
+  hay: () => esqueletos > 0,
+  suscribir(avisar: () => void): () => void {
+    oyentes.add(avisar);
+    return () => {
+      oyentes.delete(avisar);
+    };
+  },
+};

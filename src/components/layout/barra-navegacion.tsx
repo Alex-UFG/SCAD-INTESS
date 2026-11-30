@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { EVENTO_NAVEGACION } from '@/lib/navegacion';
+import { EVENTO_NAVEGACION, cargaEnCurso } from '@/lib/navegacion';
 
 /**Si la navegacion no llega a ocurrir (se cancelo o fallo), la barra no debe quedarse para siempre */
 const MAXIMO_MS = 15_000;
@@ -11,11 +11,13 @@ const MAXIMO_MS = 15_000;
 /**
  * Barra de progreso fija en el borde superior. Aparece en cuanto el usuario
  * pide otra pagina (clic en un enlace interno, formulario de filtros o
- * navegacion por codigo) y se quita sola cuando la URL cambia, es decir,
- * cuando la pagina nueva ya esta en pantalla.
+ * navegacion por codigo) y sigue encendida hasta que la pagina nueva tiene
+ * sus datos.
  *
- * No hay efecto que la apague: se guarda la URL desde la que se partio y la
- * barra solo se muestra mientras la URL actual siga siendo esa.
+ * Son dos tramos seguidos. Primero, mientras la URL no cambia: se guarda la
+ * URL de partida y la barra se muestra mientras la actual siga siendo esa.
+ * Despues, mientras haya un esqueleto de carga en pantalla (cargaEnCurso):
+ * Next cambia la URL en cuanto lo muestra, antes de que lleguen los datos.
  */
 export function BarraNavegacion() {
   const t = useTranslations('common');
@@ -24,6 +26,7 @@ export function BarraNavegacion() {
   const url = `${pathname}?${search.toString()}`;
 
   const [desde, setDesde] = useState<string | null>(null);
+  const hayEsqueleto = useSyncExternalStore(cargaEnCurso.suscribir, cargaEnCurso.hay, () => false);
   const urlActual = useRef(url);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -65,11 +68,13 @@ export function BarraNavegacion() {
     };
   }, []);
 
-  if (desde === null || desde !== url) return null;
+  const navegando = desde !== null && desde === url;
+  if (!navegando && !hayEsqueleto) return null;
 
   return (
     <div role="status" aria-live="polite" className="barra-navegacion pointer-events-none fixed inset-x-0 top-0 z-[70] h-1 overflow-hidden print:hidden">
-      <div className="barra-navegacion-tramo h-full w-2/5 rounded-r-full bg-intess-accent shadow-[0_0_8px_var(--color-intess-accent)]" />
+      {/* en tema oscuro el acento institucional casi no se distingue de la cabecera: se usa un tono claro */}
+      <div className="barra-navegacion-tramo h-full w-2/5 rounded-full bg-intess-accent shadow-[0_0_8px_var(--color-intess-accent)] dark:bg-sky-400 dark:shadow-[0_0_10px_#38bdf8]" />
       <span className="sr-only">{t('cargando')}</span>
     </div>
   );

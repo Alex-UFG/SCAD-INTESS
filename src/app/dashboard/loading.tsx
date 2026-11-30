@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { MarcaCarga } from '@/components/layout/marca-carga';
 
 const bloque = 'rounded-md bg-slate-200 dark:bg-slate-800';
 const tarjeta = 'rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900';
@@ -14,6 +15,7 @@ export default function DashboardLoading() {
 
   return (
     <div role="status" aria-live="polite" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <MarcaCarga />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="animate-pulse space-y-2">
           <div className={`${bloque} h-6 w-56`} />
